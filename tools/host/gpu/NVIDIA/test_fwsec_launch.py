@@ -76,7 +76,7 @@ class FwsecLaunch(unittest.TestCase):
                         "/export:nvidia_gsp_console_bytes_615",
                         "/export:nvidia_gsp_install_shared_surfaces",
                         "/export:nvidia_gsp_check_boot_queues",
-                        "/export:nvidia_gsp_check_libos_pages",
+                        "/export:nvidia_gsp_check_libos_pages", "/export:nvidia_gsp_check_ucodes",
                         "/export:nvidia_gsp_efi_time_to_ns", "/export:nvidia_gsp_seed_ptimer",
                         "/export:nvidia_gsp_read_ptimer",
                         "/export:test_read_tsc",
@@ -530,6 +530,41 @@ class FwsecLaunch(unittest.TestCase):
         memory = (ctypes.c_uint8 * capacity).from_address(base)
         return base, memory
 
+    def test_external_ucode_dma_walk(self):
+        check = self.library.nvidia_gsp_check_ucodes
+        check.argtypes = [ctypes.c_void_p] * 4
+        check.restype = ctypes.c_uint32
+        size = 0x3784e00
+        pages = (size + 4095) // 4096
+        total = pages + 2 + (pages + 511) // 512
+        leaves = (total + 511) // 512
+        storage = ctypes.create_string_buffer((leaves + 2) * 4096)
+        root = (ctypes.addressof(storage) + 4095) & -4096
+        tables = root + 4096
+        end = tables + leaves * 4096
+        backing = 0x40000000
+        iova = 0x0a200000
+        args = ctypes.create_string_buffer(184)
+        struct.pack_into('<QQ', args, 152, iova + pages * 4096, size)
+        directory = (ctypes.c_uint64 * 512).from_address(root)
+        entries = (ctypes.c_uint64 * (leaves * 512)).from_address(tables)
+        for index in range(leaves):
+            directory[(iova >> 21) + index] = (tables + index * 4096) | 0x2000000000000201
+        for index in range(total):
+            entries[index] = (backing + index * 4096) | 0x2000000000000001
+        self.assertEqual(check(root, end, backing, args), 0)
+        for index in (0, 511, 512, pages, total - 1):
+            entries[index] ^= 1 << 62
+            self.assertEqual(check(root, end, backing, args), iova + index * 4096)
+            entries[index] ^= 1 << 62
+        for invalid in (0, backing + 1, 0xff000000, 1 << 32):
+            self.assertEqual(check(root, end, invalid, args), iova)
+        for offset in (152, 160):
+            args[offset] = bytes([args[offset][0] ^ 1])
+            self.assertEqual(check(root, end, backing, args), iova)
+            args[offset] = bytes([args[offset][0] ^ 1])
+        directory[(iova >> 21) + 1] ^= 4096
+        self.assertEqual(check(root, end, backing, args), iova + 512 * 4096)
     def test_domain_exposes_exactly_fifteen_read_only_pages(self):
         base, memory = self.domain_memory()
         payload = base - 0xf000

@@ -1938,6 +1938,18 @@ Comparar por identificador, presencia, tamano y funcion; las direcciones
 DMA absolutas dependen del arranque. Una pareja cero/cero de un recurso
 opcional no identifica por si sola el origen del acceso a IOVA cero.
 
+En la captura Linux del 3 de diciembre, OpenRM 615.78.08 completo INIT
+con un bindata externo de 0x3784e00 bytes. El candidato RTX comprueba
+desde CPU el descriptor RMARGS y las tablas AMD-Vi que va a publicar
+para 29:00.0. Recorre las 14 213 paginas del microcodigo y las 30
+paginas Radix3 antes de habilitar bus mastering para SEC2. Compara las
+direcciones fisicas y los permisos de solo lectura con la reserva UEFI.
+El recibo 708 muestra la primera IOVA que falla. El valor 0x0a200000
+tambien identifica un fallo en el descriptor o en los limites de la reserva.
+Si llega a 802, estas comparaciones pasaron y queda pendiente explicar
+el resultado de INIT. La comprobacion desde CPU no mide las lecturas DMA
+efectuadas por la tarjeta. La sonda RTX ocupa 8331 bytes y reserva tres
+paginas de codigo UEFI en este candidato.
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).
 

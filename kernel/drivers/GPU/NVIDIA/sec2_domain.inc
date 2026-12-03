@@ -63,7 +63,21 @@
     lea -(((SEC2_WPR_IOVA>>12)&511)*8)(%r10), %rdx
     call .Lgsp_check_libos_pages
     test %eax, %eax
-    jnz .Lsec2_libos_failed
+    jnz .Lsec2_translation_failed
+    # Validate the external firmware reservation while PCI BME is still off.
+    push %r8
+    push %r9
+    push %r10
+    mov %r8, %rcx
+    mov %r9, %rdx
+    mov GSP_UCODES_BASE(%rbp), %r8
+    mov GSP_NATIVE_QUEUE_BASE(%rbp), %r9
+    call .Lgsp_check_ucodes
+    pop %r10
+    pop %r9
+    pop %r8
+    test %eax, %eax
+    jnz .Lsec2_translation_failed
     add $8, %r10
     mov $SEC2_IOMMU_ALIAS, %ecx
     movabs $0x0000220000001405, %rax
@@ -141,10 +155,64 @@
 .Lsec2_domain_ready:
     mov $1, %eax
     ret
-.Lsec2_libos_failed:
-    neg %eax                       # Distinguish rejected LIBOS IOVA from domain status.
+.Lsec2_translation_failed:
+    neg %eax                       # Distinguish rejected DMA IOVA from domain status.
     ret
 
+# Win64: root, end of the low page-table reservation, external backing, RMARGS.
+# Only read tables at independently derived addresses. The RTX 615 profile
+# fixes the bindata size. Table placement follows gsp_prepare.inc.
+.set SEC2_UCODE_BYTES, 0x3784e00
+.set SEC2_UCODE_PAGES, (SEC2_UCODE_BYTES+4095)/4096
+.set SEC2_EXTERNAL_PAGES, SEC2_UCODE_PAGES+2+(SEC2_UCODE_PAGES+511)/512
+.set SEC2_LEAF_COUNT, (SEC2_EXTERNAL_PAGES+511)/512
+.set SEC2_UCODE_IOVA, 0x0a200000
+.globl nvidia_gsp_check_ucodes
+nvidia_gsp_check_ucodes:
+.Lgsp_check_ucodes:
+    mov $SEC2_UCODE_IOVA, %eax
+    cmpq $SEC2_UCODE_BYTES, 160(%r9)
+    jne .Lucode_done
+    cmpq $(SEC2_UCODE_IOVA+4096*SEC2_UCODE_PAGES), 152(%r9)
+    jne .Lucode_done
+    test $4095, %r8d
+    jnz .Lucode_done
+    cmp $0x10000000, %r8
+    jb .Lucode_done
+    mov %r8, %r11
+    shr $32, %r11
+    jnz .Lucode_done
+    lea ((SEC2_EXTERNAL_PAGES+1)*4096-1)(%r8), %r11
+    shr $32, %r11
+    jnz .Lucode_done
+    sub $(SEC2_LEAF_COUNT*4096), %rdx
+    cmp %rcx, %rdx
+    jbe .Lucode_done
+    add $((SEC2_UCODE_IOVA>>21)*8), %rcx
+    bts $61, %r8
+    or $1, %r8
+.Lucode_directory:
+    mov %rdx, %r11
+    bts $61, %r11
+    or $0x201, %r11
+    cmp %r11, (%rcx)
+    jne .Lucode_done
+    add $8, %rcx
+.Lucode_page:
+    cmp %r8, (%rdx)
+    jne .Lucode_done
+    add $4096, %eax
+    add $4096, %r8
+    add $8, %rdx
+    cmp $(SEC2_UCODE_IOVA+4096*SEC2_EXTERNAL_PAGES), %eax
+    je .Lucode_valid
+    test $4095, %edx
+    jnz .Lucode_page
+    jmp .Lucode_directory
+.Lucode_valid:
+    xor %eax, %eax
+.Lucode_done:
+    ret
 # ring0_platform_probe: true. HOST exercises the production leaf walk.
 # RCX = RMARGS backing, RDX = first leaf. Preserve the caller's root registers.
 # Return zero on success, otherwise the first failing IOVA.

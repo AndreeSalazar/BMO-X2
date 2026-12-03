@@ -84,7 +84,7 @@ amdvi_firmware_probe:
     movq $0x0fffffff, NVIDIA_PHYSICAL_CODE_BASE(%rbp)
     mov $1, %ecx                   # AllocateMaxAddress in supervisor identity memory.
     mov $1, %edx                   # EfiLoaderCode.
-    mov $2, %r8d
+    mov $NVIDIA_STAGE_PAGES, %r8d
     lea NVIDIA_PHYSICAL_CODE_BASE(%rbp), %r9
     call *0x28(%rax)
     test %rax, %rax
@@ -92,13 +92,13 @@ amdvi_firmware_probe:
     mov NVIDIA_PHYSICAL_CODE_BASE(%rbp), %rdi
     cmp $0x100000, %rdi
     jb .Lnvidia_stage_unavailable
-    cmp $0xfffe000, %rdi
+    cmp $(0x10000000-NVIDIA_STAGE_PAGES*4096), %rdi
     ja .Lnvidia_stage_unavailable
     test $4095, %edi
     jnz .Lnvidia_stage_unavailable
     mov %rdi, %rsi
     xor %eax, %eax
-    mov $1024, %ecx
+    mov $(NVIDIA_STAGE_PAGES*512), %ecx
     cld
     rep stosq
     mov %rsi, %rdi
@@ -592,6 +592,7 @@ amdvi_uefi_snapshot:
 #include "physical_mmio_boot.inc"
 #ifdef BMO_AMDVI_PHYSICAL_USB_TEST
 #include "../../GPU/NVIDIA/physical_falcon.inc"
+.set NVIDIA_STAGE_PAGES, (nvidia_physical_end-nvidia_physical_begin+4095)/4096
 #include "board_ivrs.S"
 #endif
 #endif

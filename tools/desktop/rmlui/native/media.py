@@ -163,8 +163,8 @@ def main():
         raise ValueError('Rebuild the RTX desktop with the AMD-Vi event timeline before staging media')
     if args.nvidia_trace_export and b'LOGINIT antes TX' not in sbef:
         raise ValueError('Rebuild the RTX desktop with the pre-TX LOGINIT receipt before staging media')
-    if args.physical_fwsec_trial and b'traduccion LIBOS incorrecta' not in sbef:
-        raise ValueError('Rebuild the RTX desktop with the SEC2 708 LIBOS receipt before staging media')
+    if args.physical_fwsec_trial and b'traduccion DMA GSP incorrecta' not in sbef:
+        raise ValueError('Rebuild the RTX desktop with the SEC2 708 DMA receipt before staging media')
     run=ROOT/'build/CASM'/('run-rmlui-media-'+uuid.uuid4().hex[:12]);run.mkdir()
     gsp = None
     nvidia_reader_flags = []
@@ -340,7 +340,7 @@ def main():
         if args.amdvi_guest_nvme:check_context_stage(llvm,native_probe,'nvme_guest',4096)
         if args.amdvi_physical_mmio_test:check_context_stage(llvm,native_probe,'amdvi_physical_mmio',4096)
         if args.amdvi_physical_usb_test:
-            falcon_start,falcon_end=check_context_stage(llvm,native_probe,'nvidia_physical',8192)
+            falcon_start,falcon_end=check_context_stage(llvm,native_probe,'nvidia_physical',3*4096)
         relocations=subprocess.check_output([llvm/'llvm-objdump.exe','-r',native_probe],text=True)
         if 'RELOCATION RECORDS' in relocations:raise ValueError('AMD-Vi firmware inventory must be position independent')
         raw_probe=native_probe.with_suffix('.bin')
@@ -348,7 +348,7 @@ def main():
         stage=raw_probe.read_bytes()
         if args.amdvi_physical_usb_test:
             falcon=stage[falcon_start:falcon_end]
-            manifest['physical_nvidia_code']={'bytes':len(falcon),'pages':2,'sha256':hashlib.sha256(falcon).hexdigest()}
+            manifest['physical_nvidia_code']={'bytes':len(falcon),'pages':(len(falcon)+4095)//4096,'sha256':hashlib.sha256(falcon).hexdigest()}
             manifest_path.write_text(json.dumps(manifest,indent=2)+'\n',encoding='ascii')
         if len(image)!=amdvi_offset or not 0<len(stage)<=amdvi_budget:raise ValueError('AMD-Vi EFI slot mismatch')
         image.extend(stage.ljust(amdvi_budget,b'\0'))

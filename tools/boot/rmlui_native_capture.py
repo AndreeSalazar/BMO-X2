@@ -491,7 +491,7 @@ def verify_native_ui(command,memory,prefix,image,case,symbols_path,*,amdvi_coexi
             raise ValueError('Missing Ring 3 Falcon mode receipt or unexpected board execution')
         if gsp_manifest.get('physical_sec2_stage') and 'SEC2_STAGE=000 00000000' not in lines:
             raise ValueError('Missing Ring 3 SEC2 receipt or unexpected board execution')
-        if gsp_manifest['physical_nvidia_code'].get('pages') == 2 and 'SEC2_EXEC=000 00000000' not in lines:
+        if gsp_manifest['physical_nvidia_code'].get('pages',1) >= 2 and 'SEC2_EXEC=000 00000000' not in lines:
             raise ValueError('Missing Ring 3 SEC2 execution receipt or unexpected board execution')
         if gsp_manifest.get('physical_sec2_stage') and 'GSP_INIT=000 00000000' not in lines:
             raise ValueError('Missing Ring 3 GSP INIT receipt or unexpected board execution')
