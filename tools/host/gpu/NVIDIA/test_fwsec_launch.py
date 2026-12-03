@@ -243,13 +243,16 @@ class FwsecLaunch(unittest.TestCase):
                     frame = struct.unpack_from('<6I', queue, 0x3000)
                     command, payload_size = struct.unpack_from('<2I', queue, 0x3018)
                     self.assertEqual(command, 0x00010001)
-                    self.assertEqual(capture.raw[:544], bytes(queue[0x3000:0x3220]))
-                    self.assertEqual(struct.unpack_from('<4I', capture.raw, 544), (0, 0, 0x50, 0))
-                    self.assertEqual(struct.unpack_from('<9Q', capture.raw, 560),
+                    self.assertEqual(capture.raw[:576], bytes(queue[0x3000:0x3240]))
+                    self.assertEqual(struct.unpack_from('<4I', capture.raw, 576), (0, 0, 0x50, 0))
+                    self.assertEqual(struct.unpack_from('<9Q', capture.raw, 592),
                                      (8193, *range(8185, 8193)))
-                    self.assertFalse(any(capture.raw[632:]))
-                    tx = capture.raw[:544]
+                    self.assertFalse(any(capture.raw[664:]))
+                    tx = capture.raw[:576]
                     self.assertEqual(struct.unpack_from('<2IQ', tx, 528), (0x20001033, 1, 1))
+                    self.assertEqual(struct.unpack_from("<IIQIIQ", tx, 544),
+                                     (0x20001090, 1, 0x14627c5210221480,
+                                      0x20001091, 1, 0x14627c521022790e))
                     template = bytearray(tx)
                     for offset, length in ((84, 4), (260, 4), (336, 8), (192, 8)):
                         template[offset:offset+length] = bytes(length)
@@ -272,7 +275,7 @@ class FwsecLaunch(unittest.TestCase):
                                   bytes(queue[0x3040:0x3040+payload_size]))
                     version = struct.pack('<II', 0x30001101, 10) + b'615.78.08'+bytes(7)
                     identity = struct.pack('<4I', 0x1102, 0, 0x1110, 3)
-                    self.assertEqual(bytes(queue[0x3040+payload_size-56:0x3040+payload_size-16]),
+                    self.assertEqual(bytes(queue[0x3040+payload_size-88:0x3040+payload_size-48]),
                                      version+identity)
                     struct.pack_into('<8IQI',queue,0x43000,0x4d435450,72,0xc0000001,
                                      0x2610de7e,48,0,0x01010001,8,sequence,status)

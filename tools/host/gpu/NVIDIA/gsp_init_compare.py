@@ -75,7 +75,7 @@ def read_bmo(image, tx_receipt=None):
     rev_text, link_text, pcie_text, mem_text, core_logic, crc_text = match.groups()
     revision, link, pcie, console, expected_crc = (
         int(word, 16) for word in (rev_text, link_text, pcie_text, mem_text, crc_text))
-    if len(frame) != (544 if core_logic is not None else 528):
+    if len(frame) not in ((544, 576) if core_logic is not None else (528,)):
         raise ValueError('INIT receipt and EFI template use different frame versions')
     if core_logic is not None and struct.unpack_from('<2IQ', frame, 528) != (0x20001033, 1, int(core_logic, 16)):
         raise ValueError('INIT TX CL value differs from the EFI template')

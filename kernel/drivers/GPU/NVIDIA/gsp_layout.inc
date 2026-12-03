@@ -47,7 +47,7 @@
 #define GSP_NATIVE_SNAPSHOT 0x888 // Five qwords in the board-only handoff.
 #define GSP_NATIVE_QUEUE_BASE 0x8b0
 #define GSP_615_TX_ENTRY 0x3000
-#define GSP_615_INIT_FRAME_BYTES 544
+#define GSP_615_INIT_FRAME_BYTES 576
 #define GSP_INIT_EVENT_TAILS GSP_615_INIT_FRAME_BYTES // Four dwords after the TX frame.
 #define GSP_PRE_TX_LOG (GSP_INIT_EVENT_TAILS+16) // Producer, then eight trailing LOGINIT words.
 #define GSP_PRE_TX_LOG_WORDS 8

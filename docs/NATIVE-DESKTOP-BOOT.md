@@ -1912,6 +1912,18 @@ inmediatamente. Si la lectura estable difiere de la epoca solicitada por
 mas de un segundo hacia adelante o 31 ns hacia atras, publica el recibo
 `-9`. El resultado de INIT se registra independientemente.
 
+En metal con `5cda498`, PTIMER devolvio `18EDC92E569C81E0` tras la
+escritura y `18EDC92E5D9FD940` antes de INIT. El rechazo siguio en
+`802 / 40` con CRC TX `A0AE6889`. La captura OpenRM de esta placa
+incluye las identidades PCI del puente anfitrion y del chipset.
+El candidato siguiente las incorpora como FHB_BUSINFO (0x1090) y
+CHIPSET_BUSINFO (0x1091), con el orden de campos de OpenRM. Antes
+de usar esa plantilla verifica los identificadores de dispositivo y
+subsistema en 00:00.0 y 00:14.3. La trama mide ahora 576 bytes.
+OpenRM registro cero para ambas revisiones; el inventario PCI de
+Windows identifica la segunda como 0x51. Este ensayo se limita a
+los campos de identidad que coinciden entre ambas fuentes.
+
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).
 

@@ -15,9 +15,10 @@ struct InitReceipt {
 template<typename Read>
 bool read_init_receipt(Read read, InitReceipt& receipt) {
     constexpr unsigned selector = 0x2400;
-    constexpr unsigned words = 544 / 8;
-    if (read(selector) != words * 8) return false;
-    uint64_t frame[words];
+    const auto size = read(selector);
+    if (size != 544 && size != 576) return false;
+    const unsigned words = unsigned(size / 8);
+    uint64_t frame[576 / 8];
     uint32_t crc = 0xffffffffu;
     for (unsigned index = 0; index < words; ++index) {
         auto value = frame[index] = read(selector + 1 + index);

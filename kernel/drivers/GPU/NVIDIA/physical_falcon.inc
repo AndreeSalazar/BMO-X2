@@ -56,6 +56,16 @@ nvidia_physical_begin:
     call .Lboard_pci_read
     cmp $0x397d1462, %eax
     jne .Lboard_exit
+    # INIT contains the two PCI identities observed by OpenRM on this board.
+    # Verify both type-0 functions before enabling the board-specific path.
+    mov $0x80000000, %r8d         # 00:00.0 host bridge
+    mov $0x14801022, %r9d
+    call .Lboard_check_chipset_function
+    jne .Lboard_exit
+    mov $0x8000a300, %r8d         # 00:14.3 ISA bridge
+    mov $0x790e1022, %r9d
+    call .Lboard_check_chipset_function
+    jne .Lboard_exit
     mov STORAGE_TSC_10MS(%rbp), %r15
     cmp $1000000, %r15
     jb .Lboard_exit
@@ -451,6 +461,16 @@ nvidia_physical_begin:
     mov %ecx, %eax
     out %ax, %dx                 # Never write PCI Status.
     in %dx, %ax
+    ret
+.Lboard_check_chipset_function:
+    xor %eax, %eax
+    call .Lboard_pci_read_at
+    cmp %r9d, %eax
+    jne .Lboard_chipset_return
+    mov $0x2c, %eax
+    call .Lboard_pci_read_at
+    cmp $0x7c521462, %eax
+.Lboard_chipset_return:
     ret
 .Lboard_pci_read:
     or $FALCON_BOARD_RID, %eax

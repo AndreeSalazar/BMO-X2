@@ -455,6 +455,9 @@ nvidia_gsp_snapshot_615:
 .Lgsp_615_cl_flags:
     # This board-only request follows successful PCI config reads in physical_falcon.inc.
     gsp_u64 0x1033, 1            # CL_FLAGS_PCIE_CONFIG_ACCESSIBLE only.
+    # OpenRM packs subvendor, subsystem, vendor, device from high to low.
+    gsp_u64 0x1090, 0x14627c5210221480  # FHB_BUSINFO
+    gsp_u64 0x1091, 0x14627c521022790e  # CHIPSET_BUSINFO
 .Lgsp_615_request_end:
     .if (.Lgsp_615_request_end-.Lgsp_615_request) != GSP_615_INIT_FRAME_BYTES
     .error "Update the bounded GSP_INIT diagnostic frame length"
