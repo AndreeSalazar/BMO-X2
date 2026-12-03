@@ -17,6 +17,8 @@ nvidia_gsp_seed_ptimer:
     mov $3, %r10d
 .Lgsp_ptimer_permission:
     mov 0x9430(%rcx), %eax      # NV_PTIMER_TIME_PRIV_LEVEL_MASK.
+    cmp $-1, %eax               # This MSI GA106 returned all ones on a verified OpenRM write.
+    je .Lgsp_ptimer_permission_valid
     call .Lvalid_read
     jnc .Lgsp_ptimer_permission_valid
     pause
@@ -46,11 +48,22 @@ nvidia_gsp_seed_ptimer:
     mul %r8
     div %r9
     add %r10, %rax
+    mov %rax, %r10              # Requested epoch for the readback comparison.
     mov %rax, %rdx
     shr $32, %rdx
     mov %edx, 0x9410(%rcx)
     mov %eax, 0x9400(%rcx)      # TIME_0 commits both halves.
-    jmp .Lgsp_read_ptimer      # Drain posted writes and confirm the value.
+    call .Lgsp_read_ptimer      # Drain posted writes and check the observed epoch.
+    cmp $-1, %rax
+    je .Lgsp_ptimer_return
+    mov %rax, %rdx
+    sub %r10, %rdx
+    add $31, %rdx               # Allow the low bits to round down to a 32 ns tick.
+    cmp $1000000031, %rdx       # Immediate read, within one second of the request.
+    jbe .Lgsp_ptimer_return
+    mov $-9, %rax
+.Lgsp_ptimer_return:
+    ret
 .Lgsp_ptimer_done:
     movslq %r11d, %rax
     ret

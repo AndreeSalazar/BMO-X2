@@ -1903,6 +1903,15 @@ diagnostico no introduce lecturas MMIO en el controlador. Una lectura
 ausente queda indicada en el archivo. Los offsets de instruccion solo
 se aplican al ELF con el SHA-256 verificado por el preparador.
 
+En la RTX fisica, `GSPMASK.TXT` registro mascara `FFFFFFFF`, objetivo
+`18EDC864009CE130` y lectura `18EDC86400AD1DA0` (1 064 048 ns despues
+del objetivo). Ese arranque completo INIT con 282 palabras y cargo DRM.
+El candidato nativo admite esa mascara en BAR0+9430 de la placa verificada
+y comprueba el bit 4 antes de escribir TIME_1 y TIME_0. Lee el contador
+inmediatamente. Si la lectura estable difiere de la epoca solicitada por
+mas de un segundo hacia adelante o 31 ns hacia atras, publica el recibo
+`-9`. El resultado de INIT se registra independientemente.
+
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).
 

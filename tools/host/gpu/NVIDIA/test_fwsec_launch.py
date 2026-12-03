@@ -135,7 +135,7 @@ class FwsecLaunch(unittest.TestCase):
         registers = ctypes.create_string_buffer(0xa000)
         epoch = 1_700_000_000_000_000_000
         for mask, expected in ((0, (1 << 64) - 6), (0xbad00010, 0xfffffffbbad00010),
-                               (0xffffffff, 0xfffffffbffffffff)):
+                               (0x0f, (1 << 64) - 6)):
             struct.pack_into("<I", registers, 0x9430, mask)
             self.assertEqual(seed(registers, epoch, read_tsc(), 25_000_000), expected)
             self.assertEqual(struct.unpack_from("<I", registers, 0x9400)[0], 0)
@@ -149,13 +149,15 @@ class FwsecLaunch(unittest.TestCase):
         ):
             self.assertEqual(seed(registers, clock, sample, ticks), (1 << 64) - reason)
             self.assertEqual(struct.unpack_from("<I", registers, 0x9400)[0], 0)
-        after_write = seed(registers, epoch, read_tsc(), 25_000_000)
-        low = struct.unpack_from("<I", registers, 0x9400)[0]
-        high = struct.unpack_from("<I", registers, 0x9410)[0]
-        self.assertGreaterEqual(high << 32 | low, epoch)
-        self.assertLess(high << 32 | low, epoch + 60_000_000_000)
-        self.assertEqual(after_write, high << 32 | low)
-        self.assertEqual(read(registers), after_write)
+        for mask in (0x10, 0xffffffff):
+            struct.pack_into("<I", registers, 0x9430, mask)
+            after_write = seed(registers, epoch, read_tsc(), 25_000_000)
+            low = struct.unpack_from("<I", registers, 0x9400)[0]
+            high = struct.unpack_from("<I", registers, 0x9410)[0]
+            self.assertGreaterEqual(high << 32 | low, epoch)
+            self.assertLess(high << 32 | low, epoch + 60_000_000_000)
+            self.assertEqual(after_write, high << 32 | low)
+            self.assertEqual(read(registers), after_write)
         struct.pack_into("<I", registers, 0x9410, 0xffffffff)
         self.assertEqual(read(registers), (1 << 64) - 1)
 

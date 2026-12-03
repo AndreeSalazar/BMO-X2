@@ -600,6 +600,7 @@ extern "C" void bmo_main() {
             case -6ULL: timer_status=" / escritura PTIMER sin permiso"; break;
             case -7ULL: timer_status=" / TSC retrocedio"; break;
             case -8ULL: timer_status=" / muestra TSC caducada"; break;
+            case -9ULL: timer_status=" / reloj fuera de la epoca solicitada"; break;
             }
             snprintf(amdvi_line,sizeof(amdvi_line),
                      "PTIMER / tras escritura %08X%08X / antes INIT %08X%08X%s",
