@@ -1840,6 +1840,26 @@ tres casos QEMU (normal, permisos externos y AMD-Vi ausente). El
 instalador verifico cuatro archivos en FAT32 y respaldo la version
 previa del ensayo. La toma de LOGINIT antes de TX queda bajo una opcion
 de compilacion desactivada en este candidato fisico.
+
+En la foto del siguiente arranque, SEC2 llego a 701 tras comprobar las
+99 hojas y el GSP devolvio 802 con estado 00000040. Se mantuvieron
+el CRC de INIT A0AE6889 y las posiciones AMD-Vi 000/000/050/0A0.
+PTIMER devolvio FFFFFFFFFFFFFFFE al intentar sembrar el reloj. En esa
+version todos los motivos de omision compartian ese valor. La lectura
+inmediatamente anterior a INIT fue 0000000312BF6F20.
+
+El nuevo recibo del reloj identifica la primera guarda que impidio
+la escritura. Los valores de -2 a -8 corresponden a hora UEFI ausente,
+muestra TSC ausente, calibracion fuera de rango, permiso ilegible,
+escritura sin permiso, TSC anterior a la muestra y muestra caducada.
+El escritorio muestra el motivo junto a las lecturas. Estos motivos
+solo explican la omision de PTIMER. La causa del rechazo de INIT
+permanece abierta.
+
+El candidato `run-rmlui-media-4255092a002b` paso las 37 pruebas del HOST
+y el arranque FAT32 del escritorio en QEMU. El despliegue verifico los
+cuatro archivos en A:. Falta leer el nuevo motivo en la RTX fisica.
+
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).
 

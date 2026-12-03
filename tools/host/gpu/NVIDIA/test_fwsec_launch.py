@@ -134,11 +134,20 @@ class FwsecLaunch(unittest.TestCase):
         read_tsc.restype = ctypes.c_uint64
         registers = ctypes.create_string_buffer(0xa000)
         epoch = 1_700_000_000_000_000_000
-        for mask in (0, 0xbad00010, 0xffffffff):
+        for mask, reason in ((0, 6), (0xbad00010, 5), (0xffffffff, 5)):
             struct.pack_into("<I", registers, 0x9430, mask)
-            self.assertEqual(seed(registers, epoch, read_tsc(), 25_000_000), (1 << 64) - 2)
+            self.assertEqual(seed(registers, epoch, read_tsc(), 25_000_000), (1 << 64) - reason)
             self.assertEqual(struct.unpack_from("<I", registers, 0x9400)[0], 0)
         struct.pack_into("<I", registers, 0x9430, 0x10)
+        now = read_tsc()
+        for clock, sample, ticks, reason in (
+            (0, now, 25_000_000, 2), (epoch, 0, 25_000_000, 3),
+            (epoch, now, 0, 4), (epoch, now, 100_000_001, 4),
+            (epoch, (1 << 64) - 1, 25_000_000, 7),
+            (epoch, 1, 1_000_000, 8),
+        ):
+            self.assertEqual(seed(registers, clock, sample, ticks), (1 << 64) - reason)
+            self.assertEqual(struct.unpack_from("<I", registers, 0x9400)[0], 0)
         after_write = seed(registers, epoch, read_tsc(), 25_000_000)
         low = struct.unpack_from("<I", registers, 0x9400)[0]
         high = struct.unpack_from("<I", registers, 0x9410)[0]

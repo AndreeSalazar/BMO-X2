@@ -591,10 +591,20 @@ extern "C" void bmo_main() {
             log("\n");
             const auto after_write=doom_invoke(3,3,amdvi_diagnostic,0x2300);
             const auto before_init=doom_invoke(3,3,amdvi_diagnostic,0x2301);
+            const char* timer_status="";
+            switch(after_write) {
+            case -2ULL: timer_status=" / hora UEFI ausente"; break;
+            case -3ULL: timer_status=" / muestra TSC ausente"; break;
+            case -4ULL: timer_status=" / calibracion TSC fuera de rango"; break;
+            case -5ULL: timer_status=" / permiso PTIMER ilegible"; break;
+            case -6ULL: timer_status=" / escritura PTIMER sin permiso"; break;
+            case -7ULL: timer_status=" / TSC retrocedio"; break;
+            case -8ULL: timer_status=" / muestra TSC caducada"; break;
+            }
             snprintf(amdvi_line,sizeof(amdvi_line),
-                     "PTIMER / tras escritura %08X%08X / antes INIT %08X%08X",
+                     "PTIMER / tras escritura %08X%08X / antes INIT %08X%08X%s",
                      unsigned(after_write>>32),unsigned(after_write),
-                     unsigned(before_init>>32),unsigned(before_init));
+                     unsigned(before_init>>32),unsigned(before_init),timer_status);
             hardware_report+="<br/>";
             hardware_report+=amdvi_line;
             log(amdvi_line);

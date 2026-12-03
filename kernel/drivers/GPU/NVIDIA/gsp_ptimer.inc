@@ -3,26 +3,33 @@
 .globl nvidia_gsp_seed_ptimer
 nvidia_gsp_seed_ptimer:
 .Lgsp_seed_ptimer:
+    mov $-2, %r11d              # No usable UEFI clock sample.
     test %rdx, %rdx
     jz .Lgsp_ptimer_done
+    dec %r11d                   # -3: missing TSC sample.
     test %r8, %r8
     jz .Lgsp_ptimer_done
+    dec %r11d                   # -4: TSC calibration outside bounds.
     cmp $1000000, %r9
     jb .Lgsp_ptimer_done
     cmp $100000000, %r9
     ja .Lgsp_ptimer_done
+    dec %r11d                   # -5: permission register unreadable.
     mov 0x9430(%rcx), %eax      # NV_PTIMER_TIME_PRIV_LEVEL_MASK.
     call .Lvalid_read
     jc .Lgsp_ptimer_done
+    dec %r11d                   # -6: level zero write permission absent.
     test $0x10, %al             # Level 0 write permission.
     jz .Lgsp_ptimer_done
     mov %rdx, %r10
+    mov $-7, %r11d              # TSC is earlier than the saved sample.
     lfence
     rdtsc
     shl $32, %rdx
     or %rdx, %rax
     sub %r8, %rax
     jb .Lgsp_ptimer_done
+    mov $-8, %r11d              # Sample older than sixty seconds.
     imul $6000, %r9, %r8
     cmp %r8, %rax
     ja .Lgsp_ptimer_done
@@ -36,7 +43,7 @@ nvidia_gsp_seed_ptimer:
     mov %eax, 0x9400(%rcx)      # TIME_0 commits both halves.
     jmp .Lgsp_read_ptimer      # Drain posted writes and confirm the value.
 .Lgsp_ptimer_done:
-    mov $-2, %rax             # No write was attempted.
+    movslq %r11d, %rax
     ret
 
 # High-low-high read avoids combining halves across a rollover.
