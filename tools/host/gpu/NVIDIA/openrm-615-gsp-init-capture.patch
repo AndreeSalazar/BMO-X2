@@ -62,3 +62,18 @@
      if (kgspIsHeartbeatSupported(pGpu))
      {
          _kgspHeartbeatInit(pGpu, pKernelGsp);
+@@ -5680,5 +5734,13 @@
+     // consumes the updated GPU time).
+     //
+-    tmrSetCurrentTime_HAL(pGpu, pTmr);
++    {
++        NV_STATUS ptimerStatus = tmrSetCurrentTime_HAL(pGpu, pTmr);
++        if (pGpu->idInfo.PCIDeviceID == 0x250410de &&
++            pGpu->idInfo.PCISubDeviceID == 0x397d1462 &&
++            pGpu->busInfo.nvDomainBusDeviceFunc == 0x2900)
++        {
++            NV_PRINTF(LEVEL_ERROR, "BMO_GSP_PTIMER_STATUS=0x%08x\n", ptimerStatus);
++        }
++    }
+
+     libosLogUpdateTimerDelta(&pKernelGsp->logDecode, pTmr->sysTimerOffsetNs);

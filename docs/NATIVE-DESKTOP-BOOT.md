@@ -1858,7 +1858,18 @@ permanece abierta.
 
 El candidato `run-rmlui-media-4255092a002b` paso las 37 pruebas del HOST
 y el arranque FAT32 del escritorio en QEMU. El despliegue verifico los
-cuatro archivos en A:. Falta leer el nuevo motivo en la RTX fisica.
+cuatro archivos en A:. En la RTX fisica, el recibo fue `FFFFFFFFFFFFFFFB`
+(permiso de PTIMER ilegible). Antes de INIT el contador se leyo como
+`00000002DB9CCF40`. SEC2 llego a `701`, INIT devolvio `802 / 40`
+y el CRC de TX siguio en `A0AE6889`. El valor crudo leido de la mascara
+de permisos no aparece en este recibo.
+
+El parche de captura OpenRM registra ahora `BMO_GSP_PTIMER_STATUS` en la
+MSI de prueba, usando el retorno de la llamada existente antes de GSP-RM.
+En una nueva captura del modulo de referencia, comparar ese estado con
+`BMO_GSP_INIT_OK_END` en el mismo arranque. Los archivos GSPINIT.TXT y
+GSPRM.TXT previos carecen de ese marcador. El resultado de PTIMER por
+si solo no establece la causa del rechazo de INIT.
 
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).

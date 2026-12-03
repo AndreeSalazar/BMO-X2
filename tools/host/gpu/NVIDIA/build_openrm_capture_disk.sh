@@ -23,6 +23,9 @@ capture_file=GSPINIT.TXT
 if grep -aq BMO_GSP_LOGRM_END "$module"; then
     capture_file=GSPRM.TXT
 fi
+if grep -aq BMO_GSP_PTIMER_STATUS "$module"; then
+    capture_file=GSPTIME.TXT
+fi
 file -b /usr/bin/busybox | grep -q 'statically linked'
 mkdir "$output"
 work=$(mktemp -d)
@@ -103,6 +106,12 @@ if [ -r "$pci/vendor" ] && [ "$(cat "$pci/vendor")" = 0x10de ] &&
                     result=GSP_LOGRM_NOT_CAPTURED
                     if dmesg | grep -q BMO_GSP_LOGRM_END=; then
                         result=GSP_LOGRM_CAPTURED
+                    fi
+                fi
+                if [ "$capture_file" = GSPTIME.TXT ]; then
+                    result=GSP_PTIMER_NOT_CAPTURED
+                    if dmesg | grep -q 'BMO_GSP_PTIMER_STATUS=0x'; then
+                        result=GSP_PTIMER_CAPTURED
                     fi
                 fi
                 break
