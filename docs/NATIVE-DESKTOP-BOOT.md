@@ -1893,6 +1893,16 @@ el recibo lleva `FFFFFFFB` en la palabra alta y el ultimo valor crudo
 en la baja. Una mascara valida con el bit 4 desactivado sigue omitiendo
 la escritura. Queda por medir si el nuevo candidato cambia el `802`.
 
+En metal, `1d11041` devolvio `FFFFFFFF` en la ultima lectura de `BAR0+9430`,
+con contador `0000000321C28C00` antes de INIT y resultado `802 / 40`.
+El siguiente diagnostico Linux guarda `GSPMASK.TXT`. Registra la mascara
+en el momento de probar el bit 4, el tiempo solicitado, el retorno del
+ajuste y la primera lectura observada de `tmrGetTimeEx_GM107` posterior
+al retorno. Las marcas de tiempo permiten medir la separacion real. El
+diagnostico no introduce lecturas MMIO en el controlador. Una lectura
+ausente queda indicada en el archivo. Los offsets de instruccion solo
+se aplican al ELF con el SHA-256 verificado por el preparador.
+
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).
 
