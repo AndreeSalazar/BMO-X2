@@ -116,6 +116,7 @@ nvidia_gsp_init_615:
     jz .Lgsp_615_publish
     mov 0x18(%rdx), %eax
     mov %eax, (GSP_INIT_EVENT_TAILS+8-GSP_615_INIT_FRAME_BYTES)(%rdi)
+#ifdef BMO_GSP_PRE_TX_LOG_TRIAL
     # Preserve early firmware evidence before INIT can change it. LOGINIT
     # is a 16-page ring with one producer word and 8191 data words.
     lea (GSP_PRE_TX_LOG-GSP_615_INIT_FRAME_BYTES)(%rdi), %rdi
@@ -141,6 +142,7 @@ nvidia_gsp_init_615:
     cmp %r8, (%rsi)
     jne .Lgsp_615_publish
     mov %r8, -8*GSP_PRE_TX_LOG_WORDS(%rdi)
+#endif
 .Lgsp_615_publish:
     sfence
     movl $1, GSP_TX_HEAD(%r13)

@@ -1826,6 +1826,20 @@ Se retiro de la ESP el ensayo de LOGINIT y se restauro
 Esta version llego al escritorio en la prueba anterior y obtuvo
 `802 / 00000040`; el retroceso no confirma una correccion del GSP
 ni del reinicio. La entrada BMO-X2 Original sigue disponible.
+
+El ensayo LIBOS del 3 de diciembre recorre las 99 entradas DMA de la
+tabla candidata antes de publicarla para la RTX. Comprueba la direccion
+fisica y los permisos de la pagina de descriptores y de las 98 paginas
+de registros. Si alguna difiere, el recibo SEC2 708 muestra la primera
+IOVA afectada. En HOST se alteraron presencia, direccion y ambos
+permisos por separado en cada pagina. Las 396 alteraciones devolvieron
+la IOVA esperada. La traduccion efectiva en metal y la aceptacion de
+INIT por el firmware quedan pendientes.
+El candidato `run-rmlui-media-1a1a764ed320` paso 37 pruebas HOST y los
+tres casos QEMU (normal, permisos externos y AMD-Vi ausente). El
+instalador verifico cuatro archivos en FAT32 y respaldo la version
+previa del ensayo. La toma de LOGINIT antes de TX queda bajo una opcion
+de compilacion desactivada en este candidato fisico.
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).
 

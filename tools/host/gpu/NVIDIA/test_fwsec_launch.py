@@ -49,6 +49,7 @@ class FwsecLaunch(unittest.TestCase):
         sec2_source = directory / "sec2_exec.S"
         sec2_object = directory / "sec2_exec.obj"
         sec2_source.write_text(
+            '#define BMO_GSP_PRE_TX_LOG_TRIAL\n'
             '#define BMO_AMDVI_PHYSICAL_PREPARE\n#define BMO_AMDVI_PHYSICAL_MMIO_TEST\n'
             '#define BMO_AMDVI_PHYSICAL_USB_TEST\n#include "gsp_layout.inc"\n'
             '#define BMO_STORAGE_QUIESCE\n#include "../../storage/handoff_layout.inc"\n'
@@ -75,6 +76,7 @@ class FwsecLaunch(unittest.TestCase):
                         "/export:nvidia_gsp_console_bytes_615",
                         "/export:nvidia_gsp_install_shared_surfaces",
                         "/export:nvidia_gsp_check_boot_queues",
+                        "/export:nvidia_gsp_check_libos_pages",
                         "/export:nvidia_gsp_efi_time_to_ns", "/export:nvidia_gsp_seed_ptimer",
                         "/export:nvidia_gsp_read_ptimer",
                         "/export:test_read_tsc",
@@ -341,6 +343,22 @@ class FwsecLaunch(unittest.TestCase):
         last_pointer = ctypes.c_uint64.from_address(base + 4096 + 128 * 8)
         last_pointer.value = 0
         self.assertEqual(check(base, leaves), 0)
+
+    def test_libos_guard_identifies_every_wrong_translation(self):
+        check = self.library.nvidia_gsp_check_libos_pages
+        check.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        check.restype = ctypes.c_uint32
+        base = 0x123450000
+        leaves = (ctypes.c_uint64 * 229)()
+        for i in range(130, 229):
+            permissions = 2 if i == 130 else 6
+            leaves[i] = (base + i * 4096) | (permissions << 60) | 1
+        self.assertEqual(check(base, leaves), 0)
+        for i in range(130, 229):
+            for mask in (1, 4096, 1 << 61, 1 << 62):
+                leaves[i] ^= mask
+                self.assertEqual(check(base, leaves), 0x0a000000 + i * 4096)
+                leaves[i] ^= mask
 
     def test_gsp_consumed_command_without_reply_is_reported_as_timeout(self):
         backing = ctypes.create_string_buffer(0x83000)

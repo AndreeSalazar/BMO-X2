@@ -46,7 +46,7 @@
     mov GSP_NATIVE_QUEUE_BASE(%rbp), %rcx
     cmp GSP_STAGE_BASE(%rbp), %rcx
     jb .Lsec2_domain_bad
-    lea -(130*4096)(%r9), %rax
+    lea -(GSP_LIBOS_END_PAGE*4096)(%r9), %rax
     cmp %rax, %rcx
     ja .Lsec2_domain_bad
     push %r8
@@ -59,6 +59,11 @@
     pop %r8
     test %eax, %eax
     jz .Lsec2_domain_bad
+    mov GSP_NATIVE_QUEUE_BASE(%rbp), %rcx
+    lea -(((SEC2_WPR_IOVA>>12)&511)*8)(%r10), %rdx
+    call .Lgsp_check_libos_pages
+    test %eax, %eax
+    jnz .Lsec2_libos_failed
     add $8, %r10
     mov $SEC2_IOMMU_ALIAS, %ecx
     movabs $0x0000220000001405, %rax
@@ -135,6 +140,33 @@
     ret
 .Lsec2_domain_ready:
     mov $1, %eax
+    ret
+.Lsec2_libos_failed:
+    neg %eax                       # Distinguish rejected LIBOS IOVA from domain status.
+    ret
+
+# ring0_platform_probe: true. HOST exercises the production leaf walk.
+# RCX = RMARGS backing, RDX = first leaf. Preserve the caller's root registers.
+# Return zero on success, otherwise the first failing IOVA.
+.globl nvidia_gsp_check_libos_pages
+nvidia_gsp_check_libos_pages:
+.Lgsp_check_libos_pages:
+    lea (GSP_LIBOS_PAGE_INDEX*4096)(%rcx), %rcx
+    lea (GSP_LIBOS_PAGE_INDEX*8)(%rdx), %rdx
+    mov $GSP_LIBOS_IOVA, %eax
+    bts $61, %rcx                  # Descriptor table is GPU read-only.
+    or $1, %rcx
+.Lgsp_check_libos_page:
+    cmp %rcx, (%rdx)
+    jne .Lgsp_check_libos_done
+    bts $62, %rcx                  # Subsequent log pages also require writes.
+    add $4096, %rcx
+    add $8, %rdx
+    add $4096, %eax
+    cmp $(GSP_LIBOS_IOVA+(1+GSP_LIBOS_LOG_PAGES)*4096), %eax
+    jb .Lgsp_check_libos_page
+    xor %eax, %eax
+.Lgsp_check_libos_done:
     ret
 
 # Win64 RCX = RMARGS CPU base, RDX = first leaf of the 0x0a000000 aperture.

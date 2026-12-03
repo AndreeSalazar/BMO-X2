@@ -203,6 +203,13 @@ nvidia_physical_begin:
     ja .Lboard_unmap
     call .Lpublish_sec2_domain
     test %eax, %eax
+    jns .Lboard_sec2_domain_checked
+    neg %eax
+    mov %eax, NVIDIA_SEC2_EXEC_RECEIPT(%rbp)
+    movl $0x708, (NVIDIA_SEC2_EXEC_RECEIPT+4)(%rbp)
+    jmp .Lboard_unmap
+.Lboard_sec2_domain_checked:
+    test %eax, %eax
     jz .Lboard_unmap
     movl $0x704, (NVIDIA_SEC2_EXEC_RECEIPT+4)(%rbp)
     mov %r12d, %ecx
