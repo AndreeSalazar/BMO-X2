@@ -1871,6 +1871,17 @@ En una nueva captura del modulo de referencia, comparar ese estado con
 GSPRM.TXT previos carecen de ese marcador. El resultado de PTIMER por
 si solo no establece la causa del rechazo de INIT.
 
+Para el medio de referencia ya instalado, `prepare_ptimer_trace.py`
+prepara una copia del initramfs y registra en tracefs el retorno de
+`nvidia:tmrSetCurrentTime_GV100` antes de cargar el modulo. En Windows
+se verificaron las 32 entradas de la imagen. Solo cambio el contenido de
+`init`. QEMU arranco la imagen y termino con `GSP_NO_GPU`. La entrada
+`\EFI\BMO-X2\GSP-DIAG.EFI` usa esa imagen; el respaldo del initramfs
+anterior es `GSPRM-ORIGINAL.GZ` en el mismo directorio que `GSPINIT.GZ`.
+En la RTX, `GSPTIME.TXT` guarda el estado de INIT, `BMO_PTIMER_PROBE`
+y, si se observo la llamada, `ptimer_return` con `status`. La ausencia
+de evento deja el resultado de PTIMER indeterminado.
+
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).
 
