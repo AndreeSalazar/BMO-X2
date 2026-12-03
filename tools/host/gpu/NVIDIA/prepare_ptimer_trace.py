@@ -48,7 +48,37 @@ probe_state=GPU_NOT_SELECTED
          dmesg; } >''')
 
 
-def prepare(source, target):
+def descriptor_init(data):
+    """Trace only completed descriptor fields in the pinned reference module."""
+    data = replace_once(data, b". /gsp-volume\n", b""". /gsp-volume
+capture_file=GSPDMA.TXT
+trace_dir=/sys/kernel/tracing
+probe_state=GPU_NOT_SELECTED
+""")
+    # +0x7c is the size store for each log; AX holds its pending size.
+    # +0x10b is after the fence for the final RMARGS descriptor.
+    # +0x1b2 is the common epilogue, before BX is restored.
+    arm = b"""    result=GSP_MODULE_LOAD_FAILED
+    probe_state=UNAVAILABLE
+    if mount -t tracefs tracefs "$trace_dir" &&
+       printf '%s\\n' 'p:bmo/dma_log nvidia:kgspSetupLibosInitArgs_IMPL+0x7c tag=+0(%r13):x64 pa=+8(%r13):x64 size=%ax:x64 kindloc=+24(%r13):x16' >> "$trace_dir/kprobe_events" &&
+       printf '%s\\n' 'p:bmo/dma_args nvidia:kgspSetupLibosInitArgs_IMPL+0x10b tag=+0(%r13):x64 pa=+8(%r13):x64 size=+16(%r13):x64 kindloc=+24(%r13):x16' >> "$trace_dir/kprobe_events" &&
+       printf '%s\\n' 'p:bmo/dma_queue nvidia:kgspPopulateGspRmInitArgs_IMPL+0x1b2 total=+4(%bx):u16 flags=+8(%bx):x64 shared=+24(%bx):x64 cmd=+32(%bx):x64 stat=+40(%bx):x64 count=+68(%bx):u32' >> "$trace_dir/kprobe_events" &&
+       printf '%s\\n' 'p:bmo/dma_buffers nvidia:kgspPopulateGspRmInitArgs_IMPL+0x1b2 profiler=+104(%bx):x64 profiler_size=+112(%bx):x64 heap=+120(%bx):x64 heap_size=+128(%bx):x64 monitor=+136(%bx):x64 monitor_size=+144(%bx):x64 bindata=+152(%bx):x64 bindata_size=+160(%bx):x64 vbios=+168(%bx):x64 vbios_size=+176(%bx):x64' >> "$trace_dir/kprobe_events" &&
+       echo 1 > "$trace_dir/events/bmo/enable" && echo 1 > "$trace_dir/tracing_on"; then
+        probe_state=ARMED
+    fi
+"""
+    data = replace_once(data, b"    result=GSP_MODULE_LOAD_FAILED\n", arm)
+    return replace_once(data, b'dmesg; } >', b'''printf 'BMO_DMA_PROBE=%s\\n' "$probe_state"
+         if [ "$probe_state" = ARMED ]; then
+             echo 0 > "$trace_dir/tracing_on"
+             grep -E 'dma_(log|args|queue|buffers):' "$trace_dir/trace" || echo BMO_DMA_NOT_OBSERVED
+         fi
+         dmesg; } >''')
+
+
+def prepare(source, target, *, descriptors=False):
     archive = gzip.decompress(source.read_bytes())
     cursor = 0
     replacement = None
@@ -67,7 +97,8 @@ def prepare(source, target):
         if name == b"init":
             if replacement:
                 raise ValueError("duplicate init")
-            script = traced_init(archive[start:start + size])
+            transform = descriptor_init if descriptors else traced_init
+            script = transform(archive[start:start + size])
             replacement = (cursor, start, end, script)
         if name == b"nvidia.ko":
             # The mask and write probes refer to instructions of this exact ELF.
@@ -93,5 +124,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("target", type=Path)
+    parser.add_argument("--descriptors", action="store_true", help="capture the boot DMA descriptors")
     args = parser.parse_args()
-    prepare(args.source, args.target)
+    prepare(args.source, args.target, descriptors=args.descriptors)

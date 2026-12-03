@@ -1924,6 +1924,20 @@ OpenRM registro cero para ambas revisiones; el inventario PCI de
 Windows identifica la segunda como 0x51. Este ensayo se limita a
 los campos de identidad que coinciden entre ambas fuentes.
 
+En metal con `8f64e7e`, la trama de 576 bytes tuvo CRC `71213808`.
+GSP devolvio `802 / 40`, con AMD-Vi TX 050 y RX 0A0. Las identidades
+PCI y el reloj fueron insuficientes para resolver el rechazo.
+
+El modo `--descriptors` de `prepare_ptimer_trace.py` prepara el
+diagnostico Linux a partir de `GSPRM-ORIGINAL.GZ`. Escribe `GSPDMA.TXT`
+con los descriptores de logs LibOS, el descriptor RMARGS, los campos
+de la cola y las parejas direccion/tamano de los buffers opcionales
+al terminar su preparacion en OpenRM. Buscar `BMO_DMA_PROBE=ARMED`,
+las cuatro clases de evento y `BMO_GSP_INIT_OK_END` en el mismo archivo.
+Comparar por identificador, presencia, tamano y funcion; las direcciones
+DMA absolutas dependen del arranque. Una pareja cero/cero de un recurso
+opcional no identifica por si sola el origen del acceso a IOVA cero.
+
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).
 
