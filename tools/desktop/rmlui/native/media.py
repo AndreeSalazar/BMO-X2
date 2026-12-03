@@ -152,7 +152,8 @@ def main():
     sbef=(app/'rmlui.sbef').read_bytes()
     if args.nvidia_trace_export and b'F5 captura completa / F3 anteriores / F6 serie' not in sbef:
         raise ValueError('Rebuild the RTX desktop with guest.py --nvidia-trace-export before staging media')
-    if args.nvidia_trace_export and b'PTIMER / tras escritura' not in sbef:
+    if args.nvidia_trace_export and any(label not in sbef for label in
+            (b'PTIMER / tras escritura', b'PTIMER / permiso ilegible BAR0+9430')):
         raise ValueError('Rebuild the RTX desktop with PTIMER readback before staging media')
     if args.nvidia_trace_export and b'GSP / CONSOLE_MEM_SIZE' not in sbef:
         raise ValueError('Rebuild the RTX desktop with the GSP console size receipt before staging media')

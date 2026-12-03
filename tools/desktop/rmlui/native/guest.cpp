@@ -605,6 +605,11 @@ extern "C" void bmo_main() {
                      "PTIMER / tras escritura %08X%08X / antes INIT %08X%08X%s",
                      unsigned(after_write>>32),unsigned(after_write),
                      unsigned(before_init>>32),unsigned(before_init),timer_status);
+            if (unsigned(after_write >> 32) == 0xfffffffbU) {
+                snprintf(amdvi_line,sizeof(amdvi_line),
+                         "PTIMER / permiso ilegible BAR0+9430 = %08X / antes INIT %08X%08X",
+                         unsigned(after_write),unsigned(before_init>>32),unsigned(before_init));
+            }
             hardware_report+="<br/>";
             hardware_report+=amdvi_line;
             log(amdvi_line);

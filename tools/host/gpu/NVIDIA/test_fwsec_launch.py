@@ -134,9 +134,10 @@ class FwsecLaunch(unittest.TestCase):
         read_tsc.restype = ctypes.c_uint64
         registers = ctypes.create_string_buffer(0xa000)
         epoch = 1_700_000_000_000_000_000
-        for mask, reason in ((0, 6), (0xbad00010, 5), (0xffffffff, 5)):
+        for mask, expected in ((0, (1 << 64) - 6), (0xbad00010, 0xfffffffbbad00010),
+                               (0xffffffff, 0xfffffffbffffffff)):
             struct.pack_into("<I", registers, 0x9430, mask)
-            self.assertEqual(seed(registers, epoch, read_tsc(), 25_000_000), (1 << 64) - reason)
+            self.assertEqual(seed(registers, epoch, read_tsc(), 25_000_000), expected)
             self.assertEqual(struct.unpack_from("<I", registers, 0x9400)[0], 0)
         struct.pack_into("<I", registers, 0x9430, 0x10)
         now = read_tsc()

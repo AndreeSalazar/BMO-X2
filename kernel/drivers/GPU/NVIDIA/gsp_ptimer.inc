@@ -14,11 +14,20 @@ nvidia_gsp_seed_ptimer:
     jb .Lgsp_ptimer_done
     cmp $100000000, %r9
     ja .Lgsp_ptimer_done
-    dec %r11d                   # -5: permission register unreadable.
+    mov $3, %r10d
+.Lgsp_ptimer_permission:
     mov 0x9430(%rcx), %eax      # NV_PTIMER_TIME_PRIV_LEVEL_MASK.
     call .Lvalid_read
-    jc .Lgsp_ptimer_done
-    dec %r11d                   # -6: level zero write permission absent.
+    jnc .Lgsp_ptimer_permission_valid
+    pause
+    dec %r10d
+    jnz .Lgsp_ptimer_permission
+    mov $-5, %r11d              # High word identifies the rejected raw MMIO read.
+    shl $32, %r11
+    or %r11, %rax
+    ret
+.Lgsp_ptimer_permission_valid:
+    mov $-6, %r11d              # Level zero write permission absent.
     test $0x10, %al             # Level 0 write permission.
     jz .Lgsp_ptimer_done
     mov %rdx, %r10

@@ -1882,6 +1882,17 @@ En la RTX, `GSPTIME.TXT` guarda el estado de INIT, `BMO_PTIMER_PROBE`
 y, si se observo la llamada, `ptimer_return` con `status`. La ausencia
 de evento deja el resultado de PTIMER indeterminado.
 
+La captura fisica `GSPTIME.TXT` registro `tmrSetCurrentTime_GV100`
+con retorno cero, `BMO_GSP_INIT_OK_END=282` y la inicializacion DRM en
+`29:00.0`. El modulo de esa misma imagen prueba el bit 4 de `0x9430`
+y escribe `0x9410` seguido de `0x9400`. El perfil nativo comprueba que
+BAR0 vale `0xFB000000` y mapea su pagina 9 en `0x10209000`, de modo
+que la CPU lee `0x10209430` para acceder al registro fisico `0xFB009430`.
+Ante MMIO ilegible reintenta hasta tres lecturas totales. Si persiste,
+el recibo lleva `FFFFFFFB` en la palabra alta y el ultimo valor crudo
+en la baja. Una mascara valida con el bit 4 desactivado sigue omitiendo
+la escritura. Queda por medir si el nuevo candidato cambia el `802`.
+
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).
 
