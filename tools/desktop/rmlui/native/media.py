@@ -159,7 +159,7 @@ def main():
         raise ValueError('Rebuild the RTX desktop with the GSP console size receipt before staging media')
     if args.nvidia_trace_export and b'CL %08X CRC' not in sbef:
         raise ValueError('Rebuild the RTX desktop with the INIT TX Core Logic receipt before staging media')
-    if args.nvidia_trace_export and b'AMD-Vi colas / BOOT' not in sbef:
+    if args.nvidia_trace_export and b'AMD-Vi colas / PRE' not in sbef:
         raise ValueError('Rebuild the RTX desktop with the AMD-Vi event timeline before staging media')
     if args.nvidia_trace_export and b'LOGINIT antes TX' not in sbef:
         raise ValueError('Rebuild the RTX desktop with the pre-TX LOGINIT receipt before staging media')

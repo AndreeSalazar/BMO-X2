@@ -176,11 +176,17 @@ def summarize_events(records):
 
 def decode_event_pages(text):
     timeline = re.findall(
-        r'(?im)^AMD-Vi colas / BOOT ([0-9a-f]+) SEC2 ([0-9a-f]+) TX ([0-9a-f]+) RX ([0-9a-f]+)[ \t\r]*$',
+        r'(?im)^AMD-Vi colas / (?:PRE ([0-9a-f]+) )?BOOT ([0-9a-f]+) SEC2 ([0-9a-f]+) (?:READY ([0-9a-f]+) )?TX ([0-9a-f]+) RX ([0-9a-f]+)[ \t\r]*$',
         text)
     if len(timeline) != 1:
         raise ValueError('Se requiere una linea AMD-Vi colas del mismo arranque que los eventos')
-    tails = [0, *(int(offset, 16) for offset in timeline[0])]
+    pre, boot, sec2, ready, tx, rx = timeline[0]
+    if bool(pre) != bool(ready):
+        raise ValueError('Captura incompleta: PRE y READY deben aparecer juntos')
+    names = ('pre_boot', 'boot_to_sec2', 'sec2_to_tx', 'tx_to_rx')
+    if pre:
+        names = ('before_bme', 'bme_to_boot', 'boot_to_sec2', 'sec2_to_ready', 'ready_to_tx', 'tx_to_rx')
+    tails = [0, *(int(offset, 16) for offset in (pre, boot, sec2, ready, tx, rx) if offset)]
     if tails != sorted(tails) or any(tail >= PAGE or tail % 16 for tail in tails):
         raise ValueError('Cola AMD-Vi desalineada o con vuelta al inicio')
     records = {}
@@ -191,7 +197,7 @@ def decode_event_pages(text):
             raise ValueError(f'Evento EV{index:03d} fuera de rango o contradictorio')
         records[index] = record
     phases = []
-    for name, first, end in zip(('pre_boot', 'boot_to_sec2', 'sec2_to_tx', 'tx_to_rx'), tails, tails[1:]):
+    for name, first, end in zip(names, tails, tails[1:]):
         indexes = range(first // 16, end // 16)
         missing = [index for index in indexes if index not in records]
         if missing:

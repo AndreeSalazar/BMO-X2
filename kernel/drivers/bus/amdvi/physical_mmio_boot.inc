@@ -112,7 +112,7 @@ amdvi_physical_mmio_begin:
     cmp $0x2303, %r10
     je .Lphysical_rtx_console_bytes
     lea -0x23fe(%r10), %rax
-    cmp $(2+GSP_615_INIT_FRAME_BYTES/8), %rax
+    cmp $(5+GSP_615_INIT_FRAME_BYTES/8), %rax # Include three trailing timeline qwords.
     jbe .Lphysical_rtx_init_frame
     lea -0x2450(%r10), %rax
     cmp $GSP_PRE_TX_LOG_WORDS, %rax

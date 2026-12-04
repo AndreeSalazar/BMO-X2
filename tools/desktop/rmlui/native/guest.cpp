@@ -628,9 +628,11 @@ extern "C" void bmo_main() {
                 log("\n");
                 const auto boot_sec2=doom_invoke(3,3,amdvi_diagnostic,0x23fe);
                 const auto tx_rx=doom_invoke(3,3,amdvi_diagnostic,0x23ff);
+                const auto dma_ready=doom_invoke(3,3,amdvi_diagnostic,0x244b);
                 snprintf(amdvi_line,sizeof(amdvi_line),
-                         "AMD-Vi colas / BOOT %03X SEC2 %03X TX %03X RX %03X",
-                         unsigned(boot_sec2),unsigned(boot_sec2>>32),unsigned(tx_rx),unsigned(tx_rx>>32));
+                         "AMD-Vi colas / PRE %03X BOOT %03X SEC2 %03X READY %03X TX %03X RX %03X",
+                         unsigned(dma_ready),unsigned(boot_sec2),unsigned(boot_sec2>>32),
+                         unsigned(dma_ready>>32),unsigned(tx_rx),unsigned(tx_rx>>32));
                 hardware_report+="<br/>";
                 hardware_report+=amdvi_line;
                 log(amdvi_line);

@@ -246,9 +246,10 @@ class FwsecLaunch(unittest.TestCase):
                     self.assertEqual(command, 0x00010001)
                     self.assertEqual(capture.raw[:576], bytes(queue[0x3000:0x3240]))
                     self.assertEqual(struct.unpack_from('<4I', capture.raw, 576), (0, 0, 0x50, 0))
-                    self.assertEqual(struct.unpack_from('<9Q', capture.raw, 592),
+                    self.assertEqual(struct.unpack_from('<2I', capture.raw, 592), (0, 0x50))
+                    self.assertEqual(struct.unpack_from('<9Q', capture.raw, 600),
                                      (8193, *range(8185, 8193)))
-                    self.assertFalse(any(capture.raw[664:]))
+                    self.assertFalse(any(capture.raw[672:]))
                     tx = capture.raw[:576]
                     self.assertEqual(struct.unpack_from('<2IQ', tx, 528), (0x20001033, 1, 1))
                     self.assertEqual(struct.unpack_from("<IIQIIQ", tx, 544),

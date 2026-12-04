@@ -56,6 +56,9 @@ class GspScreenCapture(unittest.TestCase):
     def test_event_pages_require_all_rows_and_group_by_phase(self):
         timeline = 'AMD-Vi colas / BOOT 000 SEC2 000 TX 050 RX 0A0\n'
         rows = [f'EV{i:03d} 00002900 20000005 00000000 {i // 5:08X}' for i in range(10)]
+        split = timeline.replace('BOOT', 'PRE 000 BOOT').replace('TX', 'READY 030 TX')
+        phases = decode_event_pages(split + '\n'.join(rows))['phases']
+        self.assertEqual([phase['records'] for phase in phases], [0, 0, 0, 3, 2, 5])
         report = decode_event_pages(timeline + '\n'.join(rows))
         phases = report['phases']
         self.assertEqual([phase['records'] for phase in phases], [0, 0, 5, 5])

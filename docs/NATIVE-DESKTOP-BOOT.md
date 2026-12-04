@@ -1967,7 +1967,21 @@ cuando su consola GOP validada empieza en BAR1 de esta RTX, y cero si
 no puede verificarla. La reserva de framebuffer es independiente de la
 IOVA cero del evento AMD-Vi. Con los campos fisicos del ensayo anterior,
 HOST reconstruyo la trama del nuevo candidato con CRC 82F2CB45.
-El efecto sobre el estado de INIT requiere otro arranque fisico.
+En metal con a24d892 se observo ese mismo CRC. HOST verifico la trama
+contra el EFI instalado: PLATFORM_FLAGS=0x04. SEC2 llego a 701 y GSP
+devolvio 802 / 00000040, con RX 1, LOGRM 855 y evento AMD-Vi 20002900
+a IOVA cero. Anunciar la GPU principal fue insuficiente para aceptar INIT.
+
+Para acotar el primer fallo de pagina, el panel AMD-Vi registra seis
+posiciones del productor de eventos (bytes hexadecimales, 16 por evento).
+PRE se lee justo antes de habilitar bus mastering de la RTX para SEC2;
+BOOT, justo despues de verificar ese permiso; SEC2, al aceptar el booter;
+READY, cuando la CPU observa y valida la cabecera de la cola RX del GSP;
+TX, antes de publicar INIT; RX, al volver de la transaccion. La primera
+pareja que aumenta acota cuando AMD-Vi publico el evento. La fila EV
+correspondiente identifica el solicitante y la direccion. Por si sola
+la posicion del productor no demuestra la causa del estado 0x40.
+El decodificador HOST acepta tanto seis muestras como las cuatro antiguas.
 
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).

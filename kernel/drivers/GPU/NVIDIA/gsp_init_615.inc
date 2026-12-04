@@ -82,6 +82,15 @@ nvidia_gsp_init_615:
     jne .Lgsp_615_receipt
     cmpl $4096, (GSP_615_RX_HEADER+16)(%r14)
     jne .Lgsp_615_receipt
+    mov 96(%rsp), %rdi
+    test %rdi, %rdi
+    jz .Lgsp_checked_header
+    mov 104(%rsp), %rdx
+    test %rdx, %rdx
+    jz .Lgsp_checked_header
+    mov 0x18(%rdx), %eax
+    mov %eax, (GSP_INIT_DMA_READY+4)(%rdi)
+.Lgsp_checked_header:
     mov GSP_TX_HEAD(%r13), %eax
     or GSP_TX_TAIL(%r13), %eax
     jnz .Lgsp_615_receipt
