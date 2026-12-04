@@ -1983,6 +1983,14 @@ correspondiente identifica el solicitante y la direccion. Por si sola
 la posicion del productor no demuestra la causa del estado 0x40.
 El decodificador HOST acepta tanto seis muestras como las cuatro antiguas.
 
+METAL 2066160: PRE 000 BOOT 000 SEC2 000 READY 050 TX 050 RX 0A0.
+Los primeros cinco eventos se publicaron entre SEC2 y READY, y los cinco
+siguientes entre TX y RX. La primera direccion registrada fue cero.
+INIT devolvio 802/40. La captura anterior de Linux omitio parte de RMARGS.
+El modo --full-args registra tambien el campo de offset 16, los cinco
+campos de 32 bits entre offsets 48 y 64 y las palabras de offsets 72 a
+103 en el mismo punto del modulo 615.78.08. Escribe GSPARGS.TXT en
+GSP-DIAG. HOST verifico el modulo y el initramfs. Falta la captura en metal.
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).
 

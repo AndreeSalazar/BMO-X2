@@ -48,7 +48,7 @@ probe_state=GPU_NOT_SELECTED
          dmesg; } >''')
 
 
-def descriptor_init(data):
+def descriptor_init(data, *, full_args=False):
     """Trace only completed descriptor fields in the pinned reference module."""
     data = replace_once(data, b". /gsp-volume\n", b""". /gsp-volume
 capture_file=GSPDMA.TXT
@@ -69,6 +69,10 @@ probe_state=GPU_NOT_SELECTED
         probe_state=ARMED
     fi
 """
+    if full_args:
+        data = replace_once(data, b'capture_file=GSPDMA.TXT', b'capture_file=GSPARGS.TXT')
+        arm = replace_once(arm, b'count=+68(%bx):u32', b'count=+68(%bx):u32 qflags=+16(%bx):x64 q48=+48(%bx):u32 q52=+52(%bx):u32 q56=+56(%bx):u32 q60=+60(%bx):u32 q64=+64(%bx):u32')
+        arm = replace_once(arm, b'profiler=+104', b'raw72=+72(%bx):x64 raw80=+80(%bx):x64 raw88=+88(%bx):x64 raw96=+96(%bx):x32 raw100=+100(%bx):x32 profiler=+104')
     data = replace_once(data, b"    result=GSP_MODULE_LOAD_FAILED\n", arm)
     return replace_once(data, b'dmesg; } >', b'''printf 'BMO_DMA_PROBE=%s\\n' "$probe_state"
          if [ "$probe_state" = ARMED ]; then
@@ -78,7 +82,7 @@ probe_state=GPU_NOT_SELECTED
          dmesg; } >''')
 
 
-def prepare(source, target, *, descriptors=False):
+def prepare(source, target, *, descriptors=False, full_args=False):
     archive = gzip.decompress(source.read_bytes())
     cursor = 0
     replacement = None
@@ -97,8 +101,8 @@ def prepare(source, target, *, descriptors=False):
         if name == b"init":
             if replacement:
                 raise ValueError("duplicate init")
-            transform = descriptor_init if descriptors else traced_init
-            script = transform(archive[start:start + size])
+            original = archive[start:start + size]
+            script = descriptor_init(original, full_args=full_args) if descriptors or full_args else traced_init(original)
             replacement = (cursor, start, end, script)
         if name == b"nvidia.ko":
             # The mask and write probes refer to instructions of this exact ELF.
@@ -125,5 +129,6 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("target", type=Path)
     parser.add_argument("--descriptors", action="store_true", help="capture the boot DMA descriptors")
+    parser.add_argument("--full-args", action="store_true", help="also capture the previously unmeasured RMARGS words")
     args = parser.parse_args()
-    prepare(args.source, args.target, descriptors=args.descriptors)
+    prepare(args.source, args.target, descriptors=args.descriptors, full_args=args.full_args)
