@@ -1663,6 +1663,17 @@ INIT. El evento AMD-Vi identifica una funcion PCI y una direccion; para
 atribuirlo a un descriptor concreto queda por identificar el campo que
 el firmware consumio. Las direcciones de Linux pertenecen a su arranque.
 
+El 4 de diciembre se cotejo la fila `dma_queue` de GSPARGS.TXT con
+el productor nativo de RMARGS y con su comprobacion previa a SEC2.
+El productor ya prepara flags=2, qflags=0 y los cinco dwords en los
+offsets 48..64 con valores 24, 4096, 65536, 4 y 12. La guarda del
+dominio comprueba ahora los siete campos completos antes de publicarlo.
+En HOST se ejecuto el ensamblador con la tabla valida y con catorce
+alteraciones individuales en bytes bajos y altos. Pasaron las 40 pruebas
+de fwsec_launch y gsp_capture. El valor cero en qflags tambien aparece
+en el arranque Linux exitoso y es un campo de banderas. Sigue pendiente
+localizar el descriptor consumido durante la lectura DMA a IOVA cero.
+
 La referencia fisica usa la MSI RTX 3060 `10DE:2504` en `29:00.0` y
 OpenRM 615.78.08. `GSPINIT.TXT` registra INIT completado con 282
 palabras NVKV y despues `nvidia-drm` para esa misma funcion.

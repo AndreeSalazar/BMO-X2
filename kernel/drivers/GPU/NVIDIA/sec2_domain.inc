@@ -250,11 +250,26 @@ nvidia_gsp_check_boot_queues:
     movabs $0x000000b820505347, %r8
     cmp %r8, (%rcx)
     jne .Lgsp_boot_queues_done
+    # GA10x 615.78.08 RMARGS values measured in GSPARGS.TXT (dma_queue).
+    cmpq $2, 8(%rcx)
+    jne .Lgsp_boot_queues_done
+    cmpq $0, 16(%rcx)
+    jne .Lgsp_boot_queues_done
     cmpq $0x0a001000, 24(%rcx)
     jne .Lgsp_boot_queues_done
     cmpq $0x1000, 32(%rcx)
     jne .Lgsp_boot_queues_done
     cmpq $0x41000, 40(%rcx)
+    jne .Lgsp_boot_queues_done
+    cmpl $24, 48(%rcx)
+    jne .Lgsp_boot_queues_done
+    cmpl $4096, 52(%rcx)
+    jne .Lgsp_boot_queues_done
+    cmpl $65536, 56(%rcx)
+    jne .Lgsp_boot_queues_done
+    cmpl $4, 60(%rcx)
+    jne .Lgsp_boot_queues_done
+    cmpl $12, 64(%rcx)
     jne .Lgsp_boot_queues_done
     cmpl $129, 68(%rcx)
     jne .Lgsp_boot_queues_done

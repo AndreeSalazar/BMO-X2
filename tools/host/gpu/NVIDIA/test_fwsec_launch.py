@@ -355,6 +355,16 @@ class FwsecLaunch(unittest.TestCase):
             (base + i * 4096) | ((0x2 if i < 2 else 0x6) << 60) | 1
             for i in range(130)])
         self.assertEqual(check(base, leaves), 1)
+        # Flip the high byte too: the encoder relies on zeroed LoaderData.
+        for offset, width in ((8, 8), (16, 8), (48, 4), (52, 4),
+                              (56, 4), (60, 4), (64, 4)):
+            for byte in (offset, offset + width - 1):
+                with self.subTest(byte=byte):
+                    field = ctypes.c_ubyte.from_address(base + byte)
+                    field.value ^= 1
+                    self.assertEqual(check(base, leaves), 0)
+                    field.value ^= 1
+        self.assertEqual(check(base, leaves), 1)
         for index in (0, 1, 2, 129):
             leaves[index] ^= 1 << 62
             self.assertEqual(check(base, leaves), 0)
