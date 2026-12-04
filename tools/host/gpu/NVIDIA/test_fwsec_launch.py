@@ -75,7 +75,7 @@ class FwsecLaunch(unittest.TestCase):
                         "/export:nvidia_gsp_pcie_flags_615",
                         "/export:nvidia_gsp_console_bytes_615",
                         "/export:nvidia_gsp_install_shared_surfaces",
-                        "/export:nvidia_gsp_check_boot_queues",
+                        "/export:nvidia_gsp_check_boot_queues", "/export:nvidia_gsp_publish_libos",
                         "/export:nvidia_gsp_check_libos_pages", "/export:nvidia_gsp_check_ucodes",
                         "/export:nvidia_gsp_efi_time_to_ns", "/export:nvidia_gsp_seed_ptimer",
                         "/export:nvidia_gsp_read_ptimer",
@@ -533,6 +533,17 @@ class FwsecLaunch(unittest.TestCase):
         self.addCleanup(lambda: free(base, 0, 0x8000))
         memory = (ctypes.c_uint8 * capacity).from_address(base)
         return base, memory
+
+    def test_libos_mailbox_uses_only_the_validated_table_iova(self):
+        publish = self.library.nvidia_gsp_publish_libos
+        publish.argtypes = [ctypes.c_void_p, ctypes.c_uint64]
+        registers = ctypes.create_string_buffer(0x48)
+        for invalid in (0, 0xa106000, 0x10a082000):
+            struct.pack_into('<II', registers, 0x40, 7, 8)
+            self.assertEqual(publish(registers, invalid), 0)
+            self.assertEqual(struct.unpack_from('<II', registers, 0x40), (7, 8))
+        self.assertEqual(publish(registers, 0xa082000), 1)
+        self.assertEqual(struct.unpack_from('<II', registers, 0x40), (0xa082000, 0))
 
     def test_external_ucode_dma_walk(self):
         check = self.library.nvidia_gsp_check_ucodes

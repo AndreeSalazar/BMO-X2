@@ -1990,7 +1990,22 @@ INIT devolvio 802/40. La captura anterior de Linux omitio parte de RMARGS.
 El modo --full-args registra tambien el campo de offset 16, los cinco
 campos de 32 bits entre offsets 48 y 64 y las palabras de offsets 72 a
 103 en el mismo punto del modulo 615.78.08. Escribe GSPARGS.TXT en
-GSP-DIAG. HOST verifico el modulo y el initramfs. Falta la captura en metal.
+GSP-DIAG. HOST verifico el modulo y el initramfs. En metal, GSPARGS.TXT registro la sonda armada e INIT_OK_END=282.
+Los campos qflags y raw72..raw100 valen cero. Los campos q48, q52,
+q56, q60 y q64 valen respectivamente 24, 4096, 65536, 4 y 12.
+Coinciden con el bloque que construye BMO-X2. El monitor ocupa 4096
+bytes y bindata 0x3784e00. Las direcciones se comparan por funcion.
+Este cotejo no mide las lecturas efectivas de la RTX en BMO-X2.
+OpenRM 615.78.08 obtiene la direccion de la tabla LibOS para AT_GPU
+y la escribe, mitad baja y mitad alta, en los buzones del GSP antes de
+llamar a BOOTER_LOAD. El candidato nativo pasa GSP_POST_LIBOS del
+constructor a ese punto, despues de preparar SEC2 y verificar el dominio
+AMD-Vi. Comprueba la IOVA de la tabla y relee ambos buzones antes de
+invocar el booter. SEC2 recibe por separado la direccion de WPR.
+El ensayo cambia el momento de entrega; con la misma configuracion el
+CRC de INIT sigue siendo 82F2CB45. Comparar en metal SEC2, READY, TX, RX
+y el resultado INIT con 2066160.
+
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).
 

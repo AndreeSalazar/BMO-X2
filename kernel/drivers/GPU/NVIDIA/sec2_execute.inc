@@ -2,7 +2,6 @@
 # Aliases: SEC2 and GSP Falcon windows. The IOVAs refer to the prepared domain.
 .set SEC2_BOOTER_IOVA, 0x0a107000
 .set SEC2_WPR_IOVA, 0x0a106000
-.set SEC2_LIBOS_IOVA, 0x0a082000
 .set SEC2_IMEM_BYTES, 35584
 .set SEC2_DMEM_BYTES, 25088
 
@@ -22,12 +21,6 @@
     jc .Lsec2_engines_reject
     and $0x111, %eax
     cmp $0x111, %eax
-    jne .Lsec2_engines_reject
-    movl $SEC2_LIBOS_IOVA, 0x40(%r13)
-    movl $0, 0x44(%r13)
-    cmpl $SEC2_LIBOS_IOVA, 0x40(%r13)
-    jne .Lsec2_engines_reject
-    cmpl $0, 0x44(%r13)
     jne .Lsec2_engines_reject
     movl $0, 0xc00(%r13)          # MSGQ v2: initialize CPU producer once.
     cmpl $0, 0xc00(%r13)
@@ -63,6 +56,25 @@
     pop %r15
     pop %r13
     pop %r12
+    ret
+
+# RCX = GSP Falcon window, RDX = IOVA published by the LibOS table builder.
+# The board has verified the translations for this aperture. Never substitute
+# a CPU backing address or the WPR pointer used in SEC2's separate mailbox.
+.globl nvidia_gsp_publish_libos
+nvidia_gsp_publish_libos:
+.Lgsp_publish_libos:
+    xor %eax, %eax
+    cmp $GSP_LIBOS_IOVA, %rdx
+    jne .Lgsp_publish_done
+    mov %edx, 0x40(%rcx)
+    shr $32, %rdx
+    mov %edx, 0x44(%rcx)
+    cmpl $GSP_LIBOS_IOVA, 0x40(%rcx)
+    jne .Lgsp_publish_done
+    cmp %edx, 0x44(%rcx)
+    sete %al
+.Lgsp_publish_done:
     ret
 
 # R13 = Falcon, R11 = ticks per 10 ms. CF clear after reset and scrub.

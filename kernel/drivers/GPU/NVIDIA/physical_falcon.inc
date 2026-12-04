@@ -233,6 +233,11 @@ nvidia_physical_begin:
     mov GSP_PHYSICAL_DTE_BASE(%rbp), %rax
     mov SEC2_IOMMU_ALIAS+8192+0x18, %ecx
     mov %ecx, GSP_INIT_CAPTURE_OFFSET+GSP_INIT_EVENT_TAILS(%rax)
+    mov $(FALCON_BOARD_VA+0x110000), %ecx
+    mov GSP_POST_LIBOS(%rbp), %rdx
+    call .Lgsp_publish_libos
+    test %eax, %eax
+    jz .Lboard_sec2_revoke
     mov $SEC2_CPU_ALIAS, %ecx
     mov STORAGE_TSC_10MS(%rbp), %rdx
     lea NVIDIA_FWSEC_LAUNCH_RECEIPT(%rbp), %r8
