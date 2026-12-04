@@ -1605,6 +1605,43 @@ operacion que fallo hace falta decodificar el contenido bruto con
 los metadatos de la misma version del firmware. El GPULOG de FAT32
 se escribe antes de INIT. El primer dibujo sigue pendiente.
 
+#### Bitacora RTX 3060 para retomar el trabajo
+
+**Corte del 3 de diciembre de 2026.** MSI GA106 de 12 GiB, PCI
+`10de:2504`, funcion `29:00.0`, firmware 615.78.08. El escritorio
+nativo funciona por CPU/GOP. El candidato RTX se arranca por separado
+desde `EFI/BMO-X2/RTX-FWSEC.EFI`. El objetivo pendiente es aceptar INIT
+y, despues, verificar el primer triangulo dibujado por la RTX.
+
+| Etapa | Ensayo y evidencia que conviene conservar |
+| --- | --- |
+| Antecedente BMO-X | En el correo aportado por el propietario, el booter 570.144 devolvia 0x15 tras una prueba DMA abortada deliberadamente. Retirarla recupero los arranques en frio reportados. En BMO-X2 la prueba previa usa xHCI y el booter llega a 701. |
+| Plataforma | Inventario PCI y BAR, cierre de NVMe y AHCI al salir de UEFI, prueba reversible de bases AMD-Vi (101), xHCI (212), LPC (501), FWSEC y WPR2 (401), preparacion de firma SEC2 (601) y booter aceptado (701). Los intentos con dominio sin confirmar (707) y los reinicios estan en el historial de esta guia. |
+| Comunicacion | Se paso de esperar la cola (804) a esperar respuesta (806) y a recibir una respuesta correlacionada (802/40). Se probaron monitor RM, pagina NotifyOp, orden de enlace RX/TX, pausa de 250 ms y captura LOGINIT/LOGRM. El ensayo de LOGINIT previo a TX quedo opcional despues de los reinicios reportados. |
+| Peticion INIT | Se cotejaron tipos NVKV, revision, enlace PCIe, consola GOP, CL_FLAGS, puente y chipset. PTIMER llego a mostrar lecturas que avanzan. La trama fisica con identidad PCI tuvo CRC 71213808; anunciar la consola RTX como primaria en a24d892 dio 82F2CB45 y el mismo rechazo. Linux registro 56 claves y BMO-X2 41. |
+| Linux de referencia | GSPINIT.TXT, GSPRM.TXT, GSPTIME.TXT, GSPMASK.TXT, GSPDMA.TXT y GSPARGS.TXT se conservan en A:/BMO-X2/GSP-DIAG/. Las dos ultimas capturas contienen los mismos 2256 bytes de peticion exitosa. Se cotejaron ocho logs LibOS, RMARGS, 129 paginas de cola, monitor de 4096 bytes y bindata de 0x3784e00 bytes. |
+| Traducciones | cfa5c80 comprueba desde CPU las 14 213 paginas de microcodigo y las 30 de Radix3. En metal se llego a 701 y luego a 802. Queda abierta la identificacion del acceso real de la GPU. |
+| Eventos por fase | 2066160 agrega PRE y READY a los indices AMD-Vi. Las filas EV de un arranque anterior identificaron a 29:00.0 y la direccion cero. F4 permite revisar los eventos; GPULOG.TXT recoge la etapa previa a ExitBootServices. |
+| Entrega LibOS | 844c758 toma la IOVA preparada, escribe y relee ambos buzones GSP justo antes del booter. Pasaron 66 pruebas HOST y el arranque FAT32 en QEMU. La prueba fisica se transcribe abajo. |
+
+Ultima foto del propietario, correspondiente al ensayo de 844c758:
+
+```text
+SEC2 701 / MAILBOX0 00000000
+GSP INIT 802 / DATO 00000040
+INIT TX CRC 82F2CB45
+AMD-Vi PRE 000 BOOT 000 SEC2 000 READY 050 TX 050 RX 0A0
+GSP CPU 00000080 RX 00000001 LOGRM 00000855
+AMD-Vi ESTADO 0000001A EVENTO 20002900 IOVA 0000000000000000
+```
+
+Los indices avanzan en bytes. Con 16 bytes por evento, se publicaron cinco
+entre SEC2 y READY, cero entre READY y TX, y cinco entre TX y RX. Cambiar
+el momento de entrega de LibOS reprodujo los intervalos de 2066160. La
+causa interna del 0x40 y la relacion causal con el acceso a IOVA cero
+siguen abiertas. Para un ensayo nuevo, precisar que observacion fisica
+permitiria distinguir su hipotesis de este resultado.
+
 #### Punto de partida para retomar RTX
 
 La referencia fisica usa la MSI RTX 3060 `10DE:2504` en `29:00.0` y
@@ -2003,8 +2040,7 @@ constructor a ese punto, despues de preparar SEC2 y verificar el dominio
 AMD-Vi. Comprueba la IOVA de la tabla y relee ambos buzones antes de
 invocar el booter. SEC2 recibe por separado la direccion de WPR.
 El ensayo cambia el momento de entrega; con la misma configuracion el
-CRC de INIT sigue siendo 82F2CB45. Comparar en metal SEC2, READY, TX, RX
-y el resultado INIT con 2066160.
+CRC de INIT sigue siendo 82F2CB45. El cotejo fisico con 2066160 figura en la bitacora RTX.
 
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).
