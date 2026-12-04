@@ -234,8 +234,9 @@ class FwsecLaunch(unittest.TestCase):
                 self.write(FALCON+0xc00,0)
                 self.write(FALCON+0xc80,0)
                 with ThreadPoolExecutor(max_workers=1) as worker:
+                    console = 0 if sequence == 2 else 0x870000
                     run = worker.submit(self.gsp_init, ctypes.byref(self.mapping,FALCON),
-                                        address,25_000_000,(0x0043dc13<<32)|(0x402<<8)|0xa1,0x870000,capture,amdvi_mmio)
+                                        address,25_000_000,(0x0043dc13<<32)|(0x402<<8)|0xa1,console,capture,amdvi_mmio)
                     struct.pack_into('<I', queue, 0x42000, 2)
                     while self.read(FALCON+0xc00)!=1 and not run.done():
                         pass
@@ -253,15 +254,17 @@ class FwsecLaunch(unittest.TestCase):
                     self.assertEqual(struct.unpack_from("<IIQIIQ", tx, 544),
                                      (0x20001090, 1, 0x14627c5210221480,
                                       0x20001091, 1, 0x14627c521022790e))
+                    self.assertEqual(struct.unpack_from("<IIQ", tx, 344), (0x20001001, 1, 4 if console else 0))
                     template = bytearray(tx)
+                    struct.pack_into("<Q", template, 352, 4)
                     for offset, length in ((84, 4), (260, 4), (336, 8), (192, 8)):
                         template[offset:offset+length] = bytes(length)
-                    line = f'INIT TX / REV 000000A1 LINK 0043DC13 PCIE 00000402 MEM 00870000 CL 00000001 CRC {zlib.crc32(tx):08X}'
+                    line = f'INIT TX / REV 000000A1 LINK 0043DC13 PCIE 00000402 MEM {console:08X} CL 00000001 CRC {zlib.crc32(tx):08X}'
                     self.assertEqual(read_bmo(template, line), tx[64:])
                     with self.assertRaisesRegex(ValueError, 'CL value differs'):
                         read_bmo(template, line.replace('CL 00000001', 'CL 00000002'))
                     with self.assertRaisesRegex(ValueError, 'checksum'):
-                        read_bmo(template, line.replace('00870000', '00871000'))
+                        read_bmo(template, line.replace(f'MEM {console:08X}', 'MEM 00871000'))
                     self.assertEqual(frame, (0x4d435450, 64+payload_size, 0xc0000001,
                                              0x2610de7e, 40+payload_size, 0))
                     self.assertEqual(struct.unpack_from('<II',queue,0x3050),(3,0xa1))
@@ -271,7 +274,7 @@ class FwsecLaunch(unittest.TestCase):
                                   bytes(queue[0x3040:0x3040+payload_size]))
                     self.assertIn(struct.pack('<IIQ', 0x20001000, 1, 0x402),
                                   bytes(queue[0x3040:0x3040+payload_size]))
-                    self.assertIn(struct.pack('<IIQ', 0x20001031, 1, 0x870000),
+                    self.assertIn(struct.pack('<IIQ', 0x20001031, 1, console),
                                   bytes(queue[0x3040:0x3040+payload_size]))
                     version = struct.pack('<II', 0x30001101, 10) + b'615.78.08'+bytes(7)
                     identity = struct.pack('<4I', 0x1102, 0, 0x1110, 3)

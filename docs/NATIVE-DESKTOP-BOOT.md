@@ -1950,6 +1950,25 @@ Si llega a 802, estas comparaciones pasaron y queda pendiente explicar
 el resultado de INIT. La comprobacion desde CPU no mide las lecturas DMA
 efectuadas por la tarjeta. La sonda RTX ocupa 8331 bytes y reserva tres
 paginas de codigo UEFI en este candidato.
+
+En metal con el candidato cfa5c80, SEC2 llego a 701 tras la comprobacion
+de las tablas. La respuesta correlacionada de INIT dio 802 / 00000040,
+RX 1 y LOGRM 855. El comparador reconstruyo el TX del EFI instalado con
+CRC 71213808 y encontro 41 claves frente a 56 en GSPDMA.TXT. El 282 del
+marcador INIT_OK_END de Linux cuenta palabras de su captura. GPULOG.TXT
+cubre PRE-EBS y no guarda la respuesta posterior. Este ensayo descarta
+el rechazo local 708 en ese arranque. No identifica la causa interna
+del estado de firmware ni acredita el dibujo 3D.
+
+OpenRM envia PLATFORM_FLAGS (clave 0x1001) con valor 0x84 en esta placa.
+El bit 2 identifica la GPU principal y el bit 7 expresa una politica de
+reserva de la direccion cero de framebuffer. BMO-X2 ahora anuncia 0x04
+cuando su consola GOP validada empieza en BAR1 de esta RTX, y cero si
+no puede verificarla. La reserva de framebuffer es independiente de la
+IOVA cero del evento AMD-Vi. Con los campos fisicos del ensayo anterior,
+HOST reconstruyo la trama del nuevo candidato con CRC 82F2CB45.
+El efecto sobre el estado de INIT requiere otro arranque fisico.
+
 [Argumentos de arranque de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c#L6139).
 [Secuencia GSP de OpenRM](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.78.08/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c#L463).
 

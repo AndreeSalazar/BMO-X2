@@ -105,6 +105,11 @@ nvidia_gsp_init_615:
     mov 88(%rsp), %rax
     mov %rax, (GSP_615_TX_ENTRY+.Lgsp_615_console_mem-.Lgsp_615_request+8)(%r14)
 
+    # The verified console starts at this RTX BAR1 only on the primary adapter.
+    test %rax, %rax
+    jnz .Lgsp_615_console_primary
+    movq $0, (GSP_615_TX_ENTRY+.Lgsp_615_platform-.Lgsp_615_request+8)(%r14)
+.Lgsp_615_console_primary:
     mov 96(%rsp), %rdi
     test %rdi, %rdi
     jz .Lgsp_615_publish
@@ -436,7 +441,8 @@ nvidia_gsp_snapshot_615:
     gsp_u32 0x81, 0               # VF_FIRST_VF_OFFSET.
 .Lgsp_615_pcie_flags:
     gsp_u64 0x1000, 0             # Filled only from PCI config observations.
-    gsp_u64 0x1001, 0             # No host platform services advertised.
+.Lgsp_615_platform:
+    gsp_u64 0x1001, 4             # IS_PRIMARY; cleared unless GOP matches RTX BAR1.
     gsp_u64 0x1002, 0             # No host display or power callbacks.
     gsp_u64 0x1003, 0             # No host VF services advertised.
     gsp_u64 0x1030, 0             # PCIE_ATOMICS_OP_MASK.

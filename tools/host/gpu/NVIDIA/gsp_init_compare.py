@@ -86,6 +86,10 @@ def read_bmo(image, tx_receipt=None):
         if value_offset + struct.calcsize(fmt) > len(frame) or struct.unpack_from('<I', frame, offset)[0] != key:
             raise ValueError('INIT template does not match the captured layout')
         struct.pack_into(fmt, frame, value_offset, value)
+    # The board template offers IS_PRIMARY only with a validated RTX console.
+    # Older images carry zero in this slot.
+    if not console and struct.unpack_from('<2IQ', frame, 344) == (0x20001001, 1, 4):
+        struct.pack_into('<Q', frame, 352, 0)
     if zlib.crc32(frame) != expected_crc:
         raise ValueError('INIT TX checksum differs. Check the copied receipt and use the EFI from that boot')
     return bytes(frame[HEADER.size:])
