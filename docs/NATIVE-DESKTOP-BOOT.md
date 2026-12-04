@@ -1691,6 +1691,13 @@ y el decodificador de capturas. La prueba nueva usa el codificador Python
 independiente, altera 45 posiciones por separado e inyecta tambien un
 puntero RMARGS cero. Cada rechazo devuelve la IOVA esperada.
 
+El candidato de ecfd676 paso los tres casos FAT32 en QEMU (normal,
+external-permissions y amdvi-missing). El instalador verifico los cuatro
+archivos del run `run-rmlui-media-e0a598934de5` en A:. SHA-256 de
+`EFI/BMO-X2/RTX-FWSEC.EFI`:
+`b308772e5f2fe06dd88a257da2c2bac81a0d209c563fed39f5ca3d0739aab6a5`.
+Queda pendiente el resultado fisico de este candidato.
+
 La referencia fisica usa la MSI RTX 3060 `10DE:2504` en `29:00.0` y
 OpenRM 615.78.08. `GSPINIT.TXT` registra INIT completado con 282
 palabras NVKV y despues `nvidia-drm` para esa misma funcion.
