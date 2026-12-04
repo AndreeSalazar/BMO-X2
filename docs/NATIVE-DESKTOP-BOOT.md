@@ -1674,6 +1674,23 @@ de fwsec_launch y gsp_capture. El valor cero en qflags tambien aparece
 en el arranque Linux exitoso y es un campo de banderas. Sigue pendiente
 localizar el descriptor consumido durante la lectura DMA a IOVA cero.
 
+El ensayo siguiente comprueba la tabla LibOS ya copiada en RAM antes de
+publicar el dominio SEC2. Coteja las cuatro palabras de cada descriptor
+(ocho logs y RMARGS), la etiqueta final cero y la direccion propia de los
+ocho buffers. La lectura usa posiciones derivadas de la plantilla del perfil.
+Si falla, el panel muestra `SEC2 RUN / campo LibOS incorrecto / 709 / IOVA`
+con la direccion del campo discrepante. Por ejemplo, `0A082108` identifica
+la palabra que contiene el puntero RMARGS. Es la direccion de esa palabra,
+incluso si su contenido es cero. El codigo 708 sigue identificando un
+fallo en las traducciones. Si el equipo llega otra vez a 701 y 802, la
+tabla paso esta comprobacion previa al arranque de SEC2. Eso acota el
+instante observado; la lectura posterior del firmware sigue por verificar.
+
+En Windows, 41 pruebas HOST pasaron usando el ensamblador del controlador
+y el decodificador de capturas. La prueba nueva usa el codificador Python
+independiente, altera 45 posiciones por separado e inyecta tambien un
+puntero RMARGS cero. Cada rechazo devuelve la IOVA esperada.
+
 La referencia fisica usa la MSI RTX 3060 `10DE:2504` en `29:00.0` y
 OpenRM 615.78.08. `GSPINIT.TXT` registra INIT completado con 282
 palabras NVKV y despues `nvidia-drm` para esa misma funcion.

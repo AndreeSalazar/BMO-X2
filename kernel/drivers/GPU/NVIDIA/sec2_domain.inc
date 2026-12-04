@@ -64,6 +64,11 @@
     call .Lgsp_check_libos_pages
     test %eax, %eax
     jnz .Lsec2_translation_failed
+    mov GSP_NATIVE_QUEUE_BASE(%rbp), %rcx
+    add $(GSP_LIBOS_PAGE_INDEX*4096), %rcx
+    call .Lgsp_check_libos_contents
+    test %eax, %eax
+    jnz .Lsec2_bad_libos_field
     # Validate the external firmware reservation while PCI BME is still off.
     push %r8
     push %r9
@@ -154,6 +159,7 @@
     ret
 .Lsec2_domain_ready:
     mov $1, %eax
+.Lsec2_bad_libos_field:             # A field IOVA (>1) is distinct from success.
     ret
 .Lsec2_translation_failed:
     neg %eax                       # Distinguish rejected DMA IOVA from domain status.
@@ -236,6 +242,45 @@ nvidia_gsp_check_libos_pages:
     xor %eax, %eax
 .Lgsp_check_libos_done:
     ret
+
+# RCX = bounded descriptor page followed by the eight log regions.
+# Return the IOVA of the first bad field, preserving the domain registers.
+.globl nvidia_gsp_check_libos_contents
+nvidia_gsp_check_libos_contents:
+.Lgsp_check_libos_contents:
+    lea .Lgsp_libos_descriptors(%rip), %rdx
+    xor %eax, %eax
+.Lgsp_check_descriptor_word:
+    mov (%rdx,%rax), %r11
+    cmp %r11, (%rcx,%rax)
+    jne .Lgsp_bad_libos_offset
+    add $8, %eax
+    cmp $(.Lgsp_libos_end-.Lgsp_libos_descriptors), %eax
+    jb .Lgsp_check_descriptor_word
+    cmpq $0, (%rcx,%rax)             # End tag following RMARGS.
+    jne .Lgsp_bad_libos_offset
+    lea .Lgsp_libos_rmargs(%rip), %r11
+.Lgsp_check_log_self:
+    mov 8(%rdx), %eax                 # Offset derived from the template.
+    sub $GSP_LIBOS_IOVA, %eax
+    add $8, %eax
+    mov (%rcx,%rax), %rax
+    cmp 8(%rdx), %rax
+    jne .Lgsp_bad_log_self
+    add $32, %rdx
+    cmp %r11, %rdx
+    jb .Lgsp_check_log_self
+    xor %eax, %eax
+    ret
+.Lgsp_bad_log_self:
+    mov 8(%rdx), %eax
+    add $8, %eax
+    ret
+.Lgsp_bad_libos_offset:
+    add $GSP_LIBOS_IOVA, %eax
+    ret
+
+#include "gsp_libos_descriptors.inc"
 
 # Win64 RCX = RMARGS CPU base, RDX = first leaf of the 0x0a000000 aperture.
 # Verify the firmware-facing pointers and the exact first 130 translations.

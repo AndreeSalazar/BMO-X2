@@ -13,6 +13,7 @@ import zlib
 
 from .gsp_init_compare import read_bmo
 from .gsp_args import encode
+from .gsp_libos import LOGS, encode as encode_libos
 from .sec2_booter import prepare_sec2_booter
 from .test_sec2_booter import booter
 
@@ -77,6 +78,7 @@ class FwsecLaunch(unittest.TestCase):
                         "/export:nvidia_gsp_install_shared_surfaces",
                         "/export:nvidia_gsp_check_boot_queues", "/export:nvidia_gsp_publish_libos",
                         "/export:nvidia_gsp_check_libos_pages", "/export:nvidia_gsp_check_ucodes",
+                        "/export:nvidia_gsp_check_libos_contents",
                         "/export:nvidia_gsp_efi_time_to_ns", "/export:nvidia_gsp_seed_ptimer",
                         "/export:nvidia_gsp_read_ptimer",
                         "/export:test_read_tsc",
@@ -388,6 +390,29 @@ class FwsecLaunch(unittest.TestCase):
                 leaves[i] ^= mask
                 self.assertEqual(check(base, leaves), 0x0a000000 + i * 4096)
                 leaves[i] ^= mask
+
+    def test_libos_contents_report_bad_field_before_sec2(self):
+        check = self.library.nvidia_gsp_check_libos_contents
+        check.argtypes = [ctypes.c_void_p]
+        check.restype = ctypes.c_uint32
+        libos = 0x0a082000
+        image = bytearray(encode_libos(libos, 0x0a000000))
+        backing = (ctypes.c_ubyte * len(image)).from_buffer(image)
+        self.assertEqual(check(backing), 0)
+        offsets = list(range(0, (len(LOGS) + 1) * 32 + 8, 8))
+        start = 4096
+        for _, pages in LOGS:
+            offsets.append(start + 8)
+            start += pages * 4096
+        for offset in offsets:
+            with self.subTest(offset=offset):
+                image[offset + 7] ^= 0x80
+                self.assertEqual(check(backing), libos + offset)
+                image[offset + 7] ^= 0x80
+        # Reproduce a zero RMARGS pointer with an otherwise intact table.
+        offset = len(LOGS) * 32 + 8
+        struct.pack_into('<Q', image, offset, 0)
+        self.assertEqual(check(backing), libos + offset)
 
     def test_gsp_consumed_command_without_reply_is_reported_as_timeout(self):
         backing = ctypes.create_string_buffer(0x83000)

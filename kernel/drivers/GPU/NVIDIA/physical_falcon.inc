@@ -221,6 +221,12 @@ nvidia_physical_begin:
 .Lboard_sec2_domain_checked:
     test %eax, %eax
     jz .Lboard_unmap
+    cmp $1, %eax
+    je .Lboard_sec2_enable_dma
+    mov %eax, NVIDIA_SEC2_EXEC_RECEIPT(%rbp)
+    movl $0x709, (NVIDIA_SEC2_EXEC_RECEIPT+4)(%rbp)
+    jmp .Lboard_unmap
+.Lboard_sec2_enable_dma:
     mov GSP_PHYSICAL_DTE_BASE(%rbp), %rax
     mov SEC2_IOMMU_ALIAS+8192+0x18, %ecx
     mov %ecx, GSP_INIT_CAPTURE_OFFSET+GSP_INIT_DMA_READY(%rax)

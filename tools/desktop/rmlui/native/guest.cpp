@@ -555,9 +555,10 @@ extern "C" void bmo_main() {
                 exec_code==0x705 ? "cierre PCIe sin confirmar" :
                 exec_code==0x706 ? "reset de SEC2 o GSP pendiente" :
                 exec_code==0x707 ? "dominio AMD-Vi sin confirmar" :
-                exec_code==0x708 ? "traduccion DMA GSP incorrecta" : "resultado desconocido";
+                exec_code==0x708 ? "traduccion DMA GSP incorrecta" :
+                exec_code==0x709 ? "campo LibOS incorrecto" : "resultado desconocido";
             snprintf(amdvi_line,sizeof(amdvi_line),"SEC2 RUN / %s / %03X / %s %08X",
-                     result,exec_code,exec_code==0x708 ? "IOVA" : "MAILBOX0",unsigned(exec));
+                     result,exec_code,(exec_code==0x708 || exec_code==0x709) ? "IOVA" : "MAILBOX0",unsigned(exec));
             hardware_report+="<br/>";
             hardware_report+=amdvi_line;
         }
