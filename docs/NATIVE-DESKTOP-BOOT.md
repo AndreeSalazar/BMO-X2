@@ -1644,6 +1644,25 @@ permitiria distinguir su hipotesis de este resultado.
 
 #### Punto de partida para retomar RTX
 
+**Contraste HOST del acceso AMD-Vi.** El decodificador acepta
+`--event-screen <transcripcion> --linux-pci A:/BMO-X2/GSP-DIAG/GSPARGS.TXT`.
+La linea de colas y sus filas EV deben proceder del mismo arranque BMO-X2.
+El inventario Linux identifica `29:00.0` como `10de:2504`, clase
+`030000`. La fila fisica anterior `00002900 20000005 00000000 00000000`
+es una lectura a IOVA cero. El HOST distingue lectura, escritura e
+interrupcion usando los bits I y RW del controlador AMD de Linux.
+La foto mas reciente proporciona los indices por fase y el resumen del
+primer evento. Por si sola no aporta las banderas de los diez eventos.
+
+En el arranque Linux de referencia, la sonda registra RMARGS en
+`0xfecfd000` y la raiz compartida en `0xfed00000`, con offsets de
+comando `0x1000` y estado `0x41000`. En BMO-X2, entre las muestras SEC2
+y READY, el host lee PCI/PTIMER, escribe appVersion y espera y valida la
+cabecera RX preparada por el firmware. READY se toma antes de publicar
+INIT. El evento AMD-Vi identifica una funcion PCI y una direccion; para
+atribuirlo a un descriptor concreto queda por identificar el campo que
+el firmware consumio. Las direcciones de Linux pertenecen a su arranque.
+
 La referencia fisica usa la MSI RTX 3060 `10DE:2504` en `29:00.0` y
 OpenRM 615.78.08. `GSPINIT.TXT` registra INIT completado con 282
 palabras NVKV y despues `nvidia-drm` para esa misma funcion.

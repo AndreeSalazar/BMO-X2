@@ -9,7 +9,7 @@ import unittest
 import zlib
 
 from .gsp_capture import (compare_logrm, decode, decode_event_pages, decode_packed_tail,
-                          read_openrm_logrm, read_screen, read_serial)
+                          match_linux_pci, read_openrm_logrm, read_screen, read_serial)
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -89,6 +89,22 @@ class GspScreenCapture(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'fuera de orden'):
             read_openrm_logrm(log.replace('WORD=0000000000000001', 'WORD=0000000000000002'))
 
+    def test_pci_reference_preserves_unknown_requesters_and_interrupts(self):
+        text = ('AMD-Vi colas / PRE 000 BOOT 000 SEC2 000 READY 010 TX 010 RX 030\n'
+                'EV000 00002900 20000005 00000000 00000000\n'
+                'EV001 00002B03 20200005 12345000 00000001\n'
+                'EV002 00002900 20080005 00000000 00000000')
+        phases = decode_event_pages(text)['phases']
+        reference = 'pci 0000:29:00.0: [10de:2504] type 00 class 0x030000'
+        match_linux_pci(phases, reference)
+        first = phases[3]['events'][0]
+        self.assertEqual((first['access'], first['linux_pci_reference']['device']), ('read', '10de:2504'))
+        write, interrupt = phases[-1]['events']
+        self.assertEqual((write['access'], write['linux_pci_reference']), ('write', None))
+        self.assertEqual(interrupt['access'], 'interrupt')
+        with self.assertRaises(ValueError):
+            match_linux_pci(phases, reference + '\n' + reference.replace('2504', '1234'))
+
     def test_decode_last_two_records(self):
         screen = (
             'LOGRM / ultimas palabras / 1 de 1\n'
@@ -125,7 +141,7 @@ class GspSerialCapture(unittest.TestCase):
         self.assertEqual((report['tx_head'], report['tx_tail'], report['rx_head']), (1, 0, 0))
         self.assertEqual(report['mailboxes'], ['0x000000CB', '0x00000000'])
         self.assertEqual(report['events'], [dict(requester='29:00.0', event_type=2, event='IO_PAGE_FAULT',
-                                                flags='0x000', context_raw='0x0005',
+                                                flags='0x000', context_raw='0x0005', access='read',
                                                 address='0x0000000000000000', count=2)])
         self.assertEqual(report['loginit']['self_iova'], '0x000000000A083000')
         self.assertFalse(report['loginit']['producer_changed_during_copy'])

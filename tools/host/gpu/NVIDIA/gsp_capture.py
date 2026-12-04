@@ -167,8 +167,15 @@ def summarize_events(records):
 
     events = []
     for (devid, kind, flags, context, address), count in groups.items():
+        access = None
+        if kind == 2:
+            if flags & 0x008:
+                access = 'interrupt'
+            else:
+                access = 'write' if flags & 0x020 else 'read'
         events.append(dict(requester=f'{devid >> 8:02x}:{(devid >> 3) & 31:02x}.{devid & 7}',
                            event_type=kind, event='IO_PAGE_FAULT' if kind == 2 else None,
+                           access=access,
                            flags=f'0x{flags:03X}', context_raw=f'0x{context:04X}',
                            address=f'0x{address:016X}', count=count))
     return events
@@ -207,6 +214,22 @@ def decode_event_pages(text):
     return dict(schema=1, evidence='BMO-X2 AMD-Vi screen capture', phases=phases)
 
 
+def match_linux_pci(phases, text):
+    """Match the capture's segment-zero PCI functions to the reference inventory."""
+    inventory = {}
+    pattern = r'\bpci 0000:([\da-f]{2}:[\da-f]{2}\.[0-7]): \[([\da-f]{4}:[\da-f]{4})\] type [\da-f]{2} class (0x[\da-f]{6})'
+    for requester, device, pci_class in re.findall(pattern, text.lower()):
+        identity = dict(device=device, pci_class=pci_class)
+        if requester in inventory and inventory[requester] != identity:
+            raise ValueError(f'Identidades PCI incompatibles para {requester}')
+        inventory[requester] = identity
+    if not inventory:
+        raise ValueError('Falta el inventario PCI del segmento cero en la referencia Linux')
+    for phase in phases:
+        for event in phase['events']:
+            event['linux_pci_reference'] = inventory.get(event['requester'])
+
+
 def decode(trace, summary=None):
     if len(trace) != TRACE_BYTES:
         raise ValueError('La captura GSP debe tener 17 paginas')
@@ -239,8 +262,11 @@ def main():
     source = parser.add_mutually_exclusive_group()
     source.add_argument('--screen', action='store_true', help='Read the transcribed GSP tail panel')
     source.add_argument('--event-screen', action='store_true', help='Read the AMD-Vi timeline and EV rows from F4')
+    parser.add_argument('--linux-pci', type=Path, help='Match event requesters to the PCI inventory in the Linux boot log')
     parser.add_argument('--openrm-logrm', type=Path, help='Compare the screen capture with an OpenRM LOGRM reference')
     args = parser.parse_args()
+    if args.linux_pci and not args.event_screen:
+        parser.error('--linux-pci requiere --event-screen')
     if (args.screen or args.event_screen) and args.raw:
         parser.error('Las capturas de pantalla no contienen las 17 paginas requeridas por --raw')
     if args.openrm_logrm and not args.screen:
@@ -250,6 +276,8 @@ def main():
     try:
         if args.event_screen:
             report = decode_event_pages(args.serial.read_text(encoding='utf-8-sig'))
+            if args.linux_pci:
+                match_linux_pci(report['phases'], args.linux_pci.read_text(encoding='utf-8-sig'))
         elif args.screen:
             report = decode_packed_tail(*read_screen(args.serial.read_text(encoding='utf-8-sig')))
             if args.openrm_logrm:
